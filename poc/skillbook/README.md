@@ -36,6 +36,7 @@ routing: 등급·만장일치·logprob·검증 모델 동의로 규칙을 만들
 | `sb/e2.py`, `sb/e2_score.py` | 로컬 검증 모델(문장이 문서로 뒷받침되는가)을 두 번째 의견으로 넣기 |
 | `sb/select_miss.py` | miss 기준의 방법 선택(과제별, 데이터셋 합산) |
 | `sb/ext.py`, `sb/ext_book.py` | 평가자별 라벨이 공개된 데이터셋으로 같은 파이프라인 실행, 그 데이터셋의 Skillbook 생성 |
+| `sb/generalize.py` | 한 데이터셋에서 고른 규칙이 다른 데이터셋에도 통하는지: 데이터셋 간 전이, 한 데이터셋 빼고 고르기, 튜닝 없는 고정 규칙, 등급별 오류율 |
 | `tests/` | 위 코드의 단위 테스트(API 호출 없음) |
 
 ## 준비
@@ -61,6 +62,7 @@ PYTHONPATH=. .venv/bin/python -m sb.ext_book            # Skillbook 생성 (trai
 ./run_ext_env.sh --cond S label --split test
 ./run_ext_env.sh --cond S conf --split test
 PYTHONPATH=. .venv/bin/python -m sb.ext --cond S analyze   # API 호출 없음
+PYTHONPATH=. .venv/bin/python -m sb.generalize            # 데이터셋 간 일반화 확인 (API 호출 없음)
 ```
 
 - 유료 단계는 모두 예산 상한 안에서만 돕니다. 같은 요청은 캐시에서 읽으므로 다시 실행해도 비용이 들지 않습니다.
