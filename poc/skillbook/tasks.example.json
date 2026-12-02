@@ -1,0 +1,28 @@
+{
+ "_comment": "Copy to tasks.local.json (git-ignored) and fill in. A = grounding judgments: a1 subquery covered by pre-selected facts (one label), a2 fact grounded in a chunk (list), a3 subquery covered by a chunk (list). B = 1-5 rating tasks b1..b4; templates = the worker template file of each.",
+ "A": {
+  "name": "<dataset A>",
+  "dir": "<folder>",
+  "tasks": {
+   "a1": "<task a1>",
+   "a2": "<task a2>",
+   "a3": "<task a3>"
+  }
+ },
+ "B": {
+  "name": "<dataset B>",
+  "dir": "<folder>",
+  "tasks": {
+   "b1": "<task b1>",
+   "b2": "<task b2>",
+   "b3": "<task b3>",
+   "b4": "<task b4>"
+  },
+  "templates": {
+   "b1": "<template>",
+   "b2": "<template>",
+   "b3": "<template>",
+   "b4": "<template>"
+  }
+ }
+}

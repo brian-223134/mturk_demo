@@ -1,0 +1,73 @@
+# Skillbook과 confidence 기반 routing
+
+전문가가 임의로 뽑힌 일부 항목(train)에 라벨을 달면, 그 라벨로 markdown Skillbook을 만들고, Skillbook을 넣은 LLM 라벨러의 confidence로 나머지 라벨 중 사람이 볼 것만 골라 보내는 실험 코드입니다. 콘솔(`frontend/`, `backend/`)과는 별도로 돌고, 결과는 `runs/`에 쌓입니다.
+
+이 폴더에는 코드와 테스트만 있습니다. 데이터, 실행 결과, 캐시, 모델 설정은 저장소에 넣지 않습니다(`.gitignore`).
+
+## 흐름
+
+```
+train 항목 + 전문가 라벨
+   │  Skillbook 생성: 편집 → 다시 라벨링해 점수가 오르면 채택 → 아니면 수리 1회 (2라운드)
+   ▼
+markdown Skillbook ("# Annotation guide" 절)
+   │
+   ▼
+라벨러 3개: 1단계 라벨  ─▶  2단계 confidence (1–10 등급 정의 + 과제 메모)
+   │
+   ▼
+routing: 등급·만장일치·logprob·검증 모델 동의로 규칙을 만들고, train에서 τ를 정해 test를 한 번 채점
+```
+
+- 누출률: AI가 맡은 라벨 중 틀린 비율
+- miss: 틀렸는데 AI가 맡은 라벨 ÷ 전체 라벨 (2×2 표의 빨간 칸). 방법마다 train에서 miss < 1%가 되는 τ를 고르고, 그중 train 누출률(95% 상한)이 가장 낮은 방법을 선택합니다.
+
+## 구성
+
+| 파일 | 내용 |
+|---|---|
+| `sb/common.py` | 경로, 과제 목록(`tasks.local.json`), 라벨러·생성 모델 설정(`models.local.json`) |
+| `sb/llm.py` | API 호출, 디스크 캐시, 예산 상한(`SB_BUDGET_USD`) |
+| `sb/render.py`, `sb/labels.py` | 라벨링 프롬프트, 응답 해석, 정답과 지표 |
+| `sb/mdbook.py`, `sb/mdcase.py`, `sb/mdnotes.py` | markdown Skillbook 읽기, 규칙별 케이스 스터디, 과제 메모 생성 |
+| `sb/confx.py`, `sb/confidence.py`, `sb/confan.py`, `sb/confre.py` | 2단계 confidence 조건과 파싱, logprob confidence, 채점과 재분석 |
+| `sb/multi.py`, `sb/multi10.py` | 라벨러 3개의 1–5 / 1–10 confidence와 "모두 최고 등급" 규칙 |
+| `sb/e1.py` | 저장된 결과 재분석: 라벨 종류별 누출률, 세 모델이 같은 오답을 내는 비율, 결합 규칙, 신호별 AUROC |
+| `sb/e2.py`, `sb/e2_score.py` | 로컬 검증 모델(문장이 문서로 뒷받침되는가)을 두 번째 의견으로 넣기 |
+| `sb/select_miss.py` | miss 기준의 방법 선택(과제별, 데이터셋 합산) |
+| `sb/ext.py`, `sb/ext_book.py` | 평가자별 라벨이 공개된 데이터셋으로 같은 파이프라인 실행, 그 데이터셋의 Skillbook 생성 |
+| `tests/` | 위 코드의 단위 테스트(API 호출 없음) |
+
+## 준비
+
+```
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+cp models.example.json models.local.json      # 라벨러 3개, 생성 모델, 검증 모델 체크포인트를 채운다
+cp tasks.example.json tasks.local.json        # 데이터셋 A(근거 판정 a1–a3), B(1–5 평점 b1–b4)의 실제 이름과 폴더를 채운다
+```
+
+- API 키는 저장소 루트의 `environment/.env`에 있는 `OPENROUTER_KEY`를 실행 스크립트가 읽습니다.
+- 검증 모델은 따로 가상환경을 씁니다: `python3 -m venv .venv-e2 && .venv-e2/bin/pip install -r requirements-checker.txt`
+- 공개 데이터셋 원본은 `ext_data/raw/`에 내려받습니다. FRANK(사람 주석 문장 파일과 기사), LFQA-Verification(주석 파일과 근거 문서), SummEval(aligned 주석 파일, 기사 원문은 같은 id의 공개 사본), HelpSteer2(disagreements 파일)입니다.
+
+## 실행
+
+```
+./run_ext_env.sh prep                                   # 원본 → 호출 단위, train 20% / test 80%
+PYTHONPATH=. .venv/bin/python -m sb.ext_book            # Skillbook 생성 (train만)
+./run_ext_env.sh --cond S label --split train           # Skillbook을 넣은 라벨
+./run_ext_env.sh --cond S notes                         # 과제 메모 (한 번 만들고 고정)
+./run_ext_env.sh --cond S conf --split train            # 2단계 confidence
+./run_ext_env.sh --cond S label --split test
+./run_ext_env.sh --cond S conf --split test
+PYTHONPATH=. .venv/bin/python -m sb.ext --cond S analyze   # API 호출 없음
+```
+
+- 유료 단계는 모두 예산 상한 안에서만 돕니다. 같은 요청은 캐시에서 읽으므로 다시 실행해도 비용이 들지 않습니다.
+- test 라벨은 마지막 채점에만 씁니다. Skillbook, 과제 메모, τ는 train으로만 정합니다.
+
+## 테스트
+
+```
+for t in tests/test_*.py; do PYTHONPATH=. .venv/bin/python -c "import importlib,sys; m=importlib.import_module('tests.'+sys.argv[1]); [getattr(m,k)() for k in dir(m) if k.startswith('test_')]" $(basename $t .py); done
+```
