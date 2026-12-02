@@ -1,0 +1,5 @@
+# Local claim-vs-document checker (sb/e2_score.py only), in a separate virtualenv
+torch>=2.6
+transformers>=4.45
+sentencepiece
+nltk
