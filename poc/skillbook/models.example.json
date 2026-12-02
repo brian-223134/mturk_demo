@@ -1,0 +1,38 @@
+{
+ "_comment": "Copy to models.local.json (git-ignored) and fill in. The first labeler is the primary one: its label is the AI label. Keys name the run folders.",
+ "labelers": {
+  "m1": {
+   "model": "<provider>/<model-id>",
+   "provider": {
+    "order": [
+     "<provider>"
+    ],
+    "allow_fallbacks": false
+   }
+  },
+  "m2": {
+   "model": "<provider>/<model-id>",
+   "provider": {
+    "order": [
+     "<provider>"
+    ],
+    "allow_fallbacks": false
+   }
+  },
+  "m3": {
+   "model": "<provider>/<model-id>",
+   "provider": {
+    "order": [
+     "<provider>"
+    ],
+    "allow_fallbacks": false
+   }
+  }
+ },
+ "generator": {
+  "model": "<provider>/<model-id>"
+ },
+ "checker": {
+  "checkpoint": "<huggingface checkpoint of a claim-vs-document checker>"
+ }
+}

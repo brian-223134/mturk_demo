@@ -1,0 +1,4 @@
+# Labeling, confidence, analysis (python 3.12+)
+httpx>=0.28
+numpy>=2.0
+scipy>=1.13
