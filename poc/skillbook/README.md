@@ -37,6 +37,7 @@ routing: 등급·만장일치·logprob·검증 모델 동의로 규칙을 만들
 | `sb/select_miss.py` | miss 기준의 방법 선택(과제별, 데이터셋 합산) |
 | `sb/ext.py`, `sb/ext_book.py` | 평가자별 라벨이 공개된 데이터셋으로 같은 파이프라인 실행, 그 데이터셋의 Skillbook 생성 |
 | `sb/generalize.py` | 한 데이터셋에서 고른 규칙이 다른 데이터셋에도 통하는지: 데이터셋 간 전이, 한 데이터셋 빼고 고르기, 튜닝 없는 고정 규칙, 등급별 오류율 |
+| `sb/cand.py` | 후보 라벨러 하나를 기존 라벨러 옆에 두고 비교: 시험 호출(reasoning off 확인), train에서 조합 비교, 고정한 조합(주 라벨러 + 후보, 둘 다 10)의 2×2 |
 | `tests/` | 위 코드의 단위 테스트(API 호출 없음) |
 
 ## 준비
@@ -63,6 +64,16 @@ PYTHONPATH=. .venv/bin/python -m sb.ext_book            # Skillbook 생성 (trai
 ./run_ext_env.sh --cond S conf --split test
 PYTHONPATH=. .venv/bin/python -m sb.ext --cond S analyze   # API 호출 없음
 PYTHONPATH=. .venv/bin/python -m sb.generalize            # 데이터셋 간 일반화 확인 (API 호출 없음)
+```
+
+후보 라벨러는 `models.local.json`의 `candidates`에 넣습니다. `labelers`에 넣지 않으므로 기존 라벨러 3개의 결과는 바뀌지 않습니다.
+
+```
+./run_cand_env.sh probe <key>                             # 시험 호출 (유료, 소량)
+./run_cand_env.sh run <key> --split train
+PYTHONPATH=. .venv/bin/python -m sb.cand compare <key>    # train에서 조합 비교 (API 호출 없음)
+./run_cand_env.sh run <key> --split test                  # 조합을 정한 뒤에만
+PYTHONPATH=. .venv/bin/python -m sb.cand final <key>      # 고정한 조합의 2×2 (API 호출 없음)
 ```
 
 - 유료 단계는 모두 예산 상한 안에서만 돕니다. 같은 요청은 캐시에서 읽으므로 다시 실행해도 비용이 들지 않습니다.

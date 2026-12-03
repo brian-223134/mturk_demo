@@ -11,6 +11,7 @@
 !/run_multi_env.sh
 !/run_multi10_env.sh
 !/run_ext_env.sh
+!/run_cand_env.sh
 !/sb/
 !/tests/
 
@@ -36,5 +37,6 @@
 !/sb/generalize.py
 !/sb/ext.py
 !/sb/ext_book.py
+!/sb/cand.py
 
 __pycache__/

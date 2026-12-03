@@ -29,6 +29,17 @@
    }
   }
  },
+ "candidates": {
+  "c1": {
+   "model": "<provider>/<model-id>",
+   "provider": {
+    "order": [
+     "<provider>"
+    ],
+    "allow_fallbacks": false
+   }
+  }
+ },
  "generator": {
   "model": "<provider>/<model-id>"
  },
