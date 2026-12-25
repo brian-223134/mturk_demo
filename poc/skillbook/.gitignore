@@ -42,5 +42,7 @@
 !/sb/staged.py
 !/sb/hfc.py
 !/sb/debate.py
+!/sb/hfc_book.py
+!/sb/grow.py
 
 __pycache__/

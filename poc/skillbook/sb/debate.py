@@ -302,7 +302,19 @@ def main():
     r = sub.add_parser("rounds")
     r.add_argument("--cap", type=float, default=0.6)
     sub.add_parser("report")
+    b = sub.add_parser("book")                        # sb/hfc_book.py: does a Playbook raise accuracy here
+    b.add_argument("step", choices=("build", "test", "report", "noexpl", "noexpl-report"))
+    b.add_argument("--cap", type=float, default=0.6)
+    g = sub.add_parser("grow")                        # sb/grow.py: the Playbook over five rounds
+    g.add_argument("step", choices=("run", "report"))
+    g.add_argument("--cap", type=float, default=5)
     a = ap.parse_args()
+    if a.cmd == "grow":
+        from . import grow
+        return grow.main(a.step, a.cap)
+    if a.cmd == "book":
+        from . import hfc_book
+        return hfc_book.main(a.step, a.cap)
     {"split": show_split, "report": report, "rounds": lambda: rounds(a.cap), "probe": lambda: probe(a.n, a.cap)}[a.cmd]()
 
 
