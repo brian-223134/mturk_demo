@@ -50,6 +50,7 @@ routing: 등급·만장일치·logprob·검증 모델 동의로 규칙을 만들
 | `sb/principles.py` | 규칙을 라벨 이름이 없는 공통 원칙으로 바꿔 다음 프로젝트에 넘겼을 때 출발점이 오르는지: HealthFC와 PubHealth의 Playbook을 서로 상대 데이터의 학습용 항목에서 비교 |
 | `sb/inherit.py` | 다른 task의 Playbook을 이어받으면 시작할 때 필요한 전문가 라벨이 줄어드는지: 데이터셋 A의 세 task에서 miss 1%를 지키는 데 필요한 전문가 라벨의 비율을 비교 |
 | `sb/medcalc.py` | 정답이 수치인 전문가 과제에서 지식이 쌓이는지: MedCalc-Bench Verified에서 Playbook 없음, 계산기 설명서, 일반 규칙만, 일반 원칙 + 계산기 지식 + edge case를 비교 |
+| `sb/medcalc_main.py` | 위 과제의 본실험: 쓰지 않은 시험용 400건에서 Playbook을 두 번 만들어 재고, 배운 예외가 다시 나올 때 edge case가 도움이 되는지, 설명서에 더해도 나아지는지 비교 |
 | `sb/screen.py` | 비교에 쓸 후보 데이터(PubHealth, FaithBench, TTCW)에서 Playbook으로 오를 여지가 있는지 확인: 데이터마다 Playbook을 두 번 만들어 평균 |
 | `sb/projects.py` | 프로젝트별·누적 Playbook 비교의 준비: 규칙 수정을 하나씩 따로 받아들이기, LFQA·AnnoMI에서 Playbook으로 오를 여지가 있는지 확인 |
 | `tests/` | 위 코드의 단위 테스트(API 호출 없음) |
@@ -120,6 +121,8 @@ PYTHONPATH=. .venv/bin/python -m sb.staged <key>          # 순차 검증에 필
 ./run_debate_env.sh inherit report                        # 결과 (API 호출 없음)
 ./run_debate_env.sh medcalc run --cap 1.8                 # 의료 계산에서 네 조건 비교 (유료, ext_data/raw/medcalc 필요)
 ./run_debate_env.sh medcalc report                        # 결과 (API 호출 없음)
+./run_debate_env.sh medcalc main --cap 4.5                # 의료 계산 본실험 (유료, medcalc run 과 같은 데이터)
+./run_debate_env.sh medcalc main-report                   # 결과 (API 호출 없음)
 ./run_debate_env.sh similar report                        # 결과 (API 호출 없음)
 ./run_debate_env.sh cumulate own-report                   # 모든 규칙을 넣었을 때, 프로젝트별과 비교 (API 호출 없음)
 ./run_debate_env.sh screen run --cap 1.6                  # 후보 데이터 세 개의 상승 폭 확인 (유료, ext_data/raw/{pubhealth,faithbench,ttcw} 필요)

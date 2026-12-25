@@ -311,11 +311,11 @@ def learn(fmt, rounds, answer_all, generate, say=print):
 ########## run ##########
 
 class Agent:
-    def __init__(self, cap, specs):
-        self.cap, self.specs = cap, specs
+    def __init__(self, cap, specs, tag=TAG):
+        self.cap, self.specs, self.tag = cap, specs, tag
 
     def answer(self, items, fmt="none", book=(), tag="", with_spec=False):
-        ask = debate.caller(self.cap, f"{TAG}/{tag}", [], tries=4, usd=MAX_CALL_USD)
+        ask = debate.caller(self.cap, f"{self.tag}/{tag}", [], tries=4, usd=MAX_CALL_USD)
 
         def one(x):
             text = prompt(x, view(fmt, book, x["calc"]) if book else "", self.specs[x["calc"]] if with_spec else "")
@@ -331,7 +331,7 @@ class Agent:
         (OUT / f"prompt_medcalc_{name.replace('/', '_')}.md").write_text(text, encoding="utf-8")
         for n in range(2):                                   # a reply without usable JSON is asked once more
             with self.cap.hold(MAX_GEN_USD):
-                raw, _ = llm.chat([{"role": "user", "content": text}], {**GEN, **({"user": "retry"} if n else {})}, f"{TAG}/gen/{name}", retries=1)
+                raw, _ = llm.chat([{"role": "user", "content": text}], {**GEN, **({"user": "retry"} if n else {})}, f"{self.tag}/gen/{name}", retries=1)
             try:
                 obj = llm.parse_json(raw)
                 if isinstance(obj.get("edits"), list):
@@ -444,4 +444,7 @@ def report():
 
 
 def main(step, cap_usd):
-    {"probe": lambda: probe(cap_usd), "run": lambda: run(cap_usd), "report": report}[step]()
+    if step.startswith("main"):                              # the main experiment on the test file
+        from . import medcalc_main
+        return medcalc_main.report() if step == "main-report" else medcalc_main.run(cap_usd or 4.5)
+    {"probe": lambda: probe(cap_usd or 1.8), "run": lambda: run(cap_usd or 1.8), "report": report}[step]()

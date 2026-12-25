@@ -53,5 +53,6 @@
 !/sb/principles.py
 !/sb/inherit.py
 !/sb/medcalc.py
+!/sb/medcalc_main.py
 
 __pycache__/

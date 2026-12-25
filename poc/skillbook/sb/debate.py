@@ -333,8 +333,8 @@ def main():
     i.add_argument("step", choices=("run", "report"))
     i.add_argument("--cap", type=float, default=5)
     k = sub.add_parser("medcalc")                     # sb/medcalc.py: expert knowledge and edge cases on a task with a numeric answer
-    k.add_argument("step", choices=("probe", "run", "report"))
-    k.add_argument("--cap", type=float, default=1.8)
+    k.add_argument("step", choices=("probe", "run", "report", "main", "main-report"))
+    k.add_argument("--cap", type=float)
     a = ap.parse_args()
     if a.cmd == "medcalc":
         from . import medcalc
