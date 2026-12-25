@@ -320,7 +320,13 @@ def main():
     c = sub.add_parser("screen")                      # sb/screen.py: candidate projects for that comparison
     c.add_argument("step", choices=("run", "report"))
     c.add_argument("--cap", type=float, default=1.6)
+    m = sub.add_parser("cumulate")                    # sb/cumulate.py: one Playbook per project against a carried one
+    m.add_argument("step", choices=("run", "report", "own", "own-report"))
+    m.add_argument("--cap", type=float, default=13)
     a = ap.parse_args()
+    if a.cmd == "cumulate":
+        from . import cumulate
+        return cumulate.main(a.step, a.cap)
     if a.cmd == "screen":
         from . import screen
         return screen.main(a.step, a.cap)

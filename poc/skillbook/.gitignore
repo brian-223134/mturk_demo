@@ -48,5 +48,6 @@
 !/sb/decide_ext.py
 !/sb/projects.py
 !/sb/screen.py
+!/sb/cumulate.py
 
 __pycache__/
