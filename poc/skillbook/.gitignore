@@ -38,5 +38,6 @@
 !/sb/ext.py
 !/sb/ext_book.py
 !/sb/cand.py
+!/sb/staged.py
 
 __pycache__/
