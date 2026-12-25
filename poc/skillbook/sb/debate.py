@@ -78,11 +78,11 @@ def _temporary(e):
     return "cut output" not in s and ("HTTP 4" not in s or "HTTP 408" in s or "HTTP 429" in s)
 
 
-def caller(cap, tag, log, tries=1):
+def caller(cap, tag, log, tries=1, usd=MAX_CALL_USD):
     def ask(key, role, messages):
         for left in range(tries - 1, -1, -1):
             try:
-                with cap.hold():
+                with cap.hold(usd):
                     raw, meta = llm.chat(messages, settings(key), f"{tag}/{role}/{key}", retries=1)
                 break
             except llm.LLMError as e:
@@ -332,7 +332,13 @@ def main():
     i = sub.add_parser("inherit")                     # sb/inherit.py: expert labels a task needs when it starts with the other tasks' Playbooks
     i.add_argument("step", choices=("run", "report"))
     i.add_argument("--cap", type=float, default=5)
+    k = sub.add_parser("medcalc")                     # sb/medcalc.py: expert knowledge and edge cases on a task with a numeric answer
+    k.add_argument("step", choices=("probe", "run", "report"))
+    k.add_argument("--cap", type=float, default=1.8)
     a = ap.parse_args()
+    if a.cmd == "medcalc":
+        from . import medcalc
+        return medcalc.main(a.step, a.cap)
     if a.cmd == "inherit":
         from . import inherit
         return inherit.main(a.step, a.cap)

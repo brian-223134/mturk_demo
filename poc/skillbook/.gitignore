@@ -52,5 +52,6 @@
 !/sb/similar.py
 !/sb/principles.py
 !/sb/inherit.py
+!/sb/medcalc.py
 
 __pycache__/
