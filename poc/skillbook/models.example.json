@@ -49,6 +49,11 @@
    "allow_fallbacks": false
   }
  },
+ "decision": {
+  "d1": {
+   "model": "<provider>/<decision-model-id>"
+  }
+ },
  "generator": {
   "model": "<provider>/<model-id>"
  },

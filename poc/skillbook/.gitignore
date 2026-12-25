@@ -44,5 +44,7 @@
 !/sb/debate.py
 !/sb/hfc_book.py
 !/sb/grow.py
+!/sb/decide.py
+!/sb/decide_ext.py
 
 __pycache__/

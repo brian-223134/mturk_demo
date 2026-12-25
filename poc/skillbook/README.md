@@ -43,6 +43,8 @@ routing: 등급·만장일치·logprob·검증 모델 동의로 규칙을 만들
 | `sb/debate.py` | AI가 맡을 라벨을 고르는 두 방식 비교: 우호·반대 토론 뒤 심판의 재판정, 세 라벨러의 라벨과 이유 합치. 대조군은 토론 없는 재판정. 실행마다 비용 상한을 둔다 |
 | `sb/hfc_book.py` | HealthFC에서 Playbook이 정확도를 올리는지: seed·라운드 1–2(210건)로 만들고 라운드 3–5(240건)에서 있을 때와 없을 때를 비교. 생성 절차와 프롬프트는 `sb/ext_book.py`와 같다 |
 | `sb/grow.py` | HealthFC에서 Playbook이 라운드마다 좋아지는지: 라운드 80건 중 전문가 30건 검토로 갱신. 라벨+이유 합치로 고른 30건, 무작위 30건, 갱신 없음을 순서를 바꿔 두 번 비교하고, 학습이 끝난 뒤 holdout 300건으로 측정 |
+| `sb/decide.py` | decision model(선택지별 확률을 한 번에 내는 모델)로 AI 라벨을 다시 확인: 선택지 순서를 뒤집어 두 번 묻고 평균, 라벨+이유 합치에 더했을 때의 효과 |
+| `sb/decide_ext.py` | 같은 decision model 확인이 FRANK·LFQA에서도 통하는지: HealthFC에서 정한 확률 기준을 바꾸지 않고 적용, 저장된 세 라벨러의 답을 재사용 |
 | `tests/` | 위 코드의 단위 테스트(API 호출 없음) |
 
 ## 준비
@@ -94,6 +96,11 @@ PYTHONPATH=. .venv/bin/python -m sb.staged <key>          # 순차 검증에 필
 ./run_debate_env.sh book report                           # 정확도 변화와 라벨+이유 합치 비교 (API 호출 없음)
 ./run_debate_env.sh grow run --cap 5                      # 성장 실험 (유료, 끊겨도 이어서 실행)
 ./run_debate_env.sh grow report                           # holdout 정확도와 맡는 양 (API 호출 없음)
+./run_debate_env.sh decide run --cap 0.4                  # decision model 확률 (유료, `models.local.json`의 `decision`)
+./run_debate_env.sh decide report                         # 라운드 항목에서 비교 (API 호출 없음)
+./run_debate_env.sh decide confirm --cap 0.7              # 고정한 기준을 holdout에 한 번 적용 (유료)
+./run_debate_env.sh transfer run --cap 0.3                # FRANK·LFQA train의 decision model 확률 (유료)
+./run_debate_env.sh transfer report                       # 현재 규칙, 1–10 점수와 비교 (API 호출 없음)
 ./run_debate_env.sh book noexpl --cap 0.5                 # 전문가 설명 없이 라벨만으로 HealthFC Playbook을 두 번 만들어 비교 (유료)
 ```
 

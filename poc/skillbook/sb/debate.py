@@ -305,13 +305,25 @@ def main():
     b = sub.add_parser("book")                        # sb/hfc_book.py: does a Playbook raise accuracy here
     b.add_argument("step", choices=("build", "test", "report", "noexpl", "noexpl-report"))
     b.add_argument("--cap", type=float, default=0.6)
+    d = sub.add_parser("decide")                      # sb/decide.py: decision models as a check on the AI's label
+    d.add_argument("step", choices=("run", "report", "confirm"))
+    d.add_argument("--cap", type=float, default=0.4)
     g = sub.add_parser("grow")                        # sb/grow.py: the Playbook over five rounds
     g.add_argument("step", choices=("run", "report"))
     g.add_argument("--cap", type=float, default=5)
+    e = sub.add_parser("transfer")                    # sb/decide_ext.py: the decision-model check on FRANK and LFQA
+    e.add_argument("step", choices=("run", "report"))
+    e.add_argument("--cap", type=float, default=0.3)
     a = ap.parse_args()
+    if a.cmd == "transfer":
+        from . import decide_ext
+        return decide_ext.main(a.step, a.cap)
     if a.cmd == "grow":
         from . import grow
         return grow.main(a.step, a.cap)
+    if a.cmd == "decide":
+        from . import decide
+        return decide.main(a.step, a.cap)
     if a.cmd == "book":
         from . import hfc_book
         return hfc_book.main(a.step, a.cap)
