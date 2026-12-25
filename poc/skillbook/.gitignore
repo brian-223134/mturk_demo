@@ -49,5 +49,6 @@
 !/sb/projects.py
 !/sb/screen.py
 !/sb/cumulate.py
+!/sb/similar.py
 
 __pycache__/

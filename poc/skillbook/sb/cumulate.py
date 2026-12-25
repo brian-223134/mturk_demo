@@ -52,7 +52,8 @@ from .projects import OUT, Calls
 TAG = "projects/cumulate"
 ORDERS = [("healthfc", "faithbench", "ttcw"), ("faithbench", "ttcw", "healthfc"), ("ttcw", "healthfc", "faithbench")]
 REPEATS, ROUNDS, REVIEW, MEASURE = ("a", "b"), 3, 60, 250
-ABOUT = {"healthfc": "checking health claims against evidence", "faithbench": "checking summaries against a passage", "ttcw": "judging short stories"}
+ABOUT = {"healthfc": "checking health claims against evidence", "faithbench": "checking summaries against a passage", "ttcw": "judging short stories",
+         "pubhealth": "rating health claims from a fact-checker's article"}
 SHARED = ("\n\n(For you only: this skillbook is shared by several annotation projects. The parentheses before a rule name the projects it was learned "
           "in; do not write them yourself. Do not remove or narrow a rule of another project because it does not apply here. Revise it when one "
           "wording can serve both projects, and otherwise add rules for this project.)")

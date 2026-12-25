@@ -56,17 +56,17 @@ def test_a_carried_playbook_is_in_the_prompt_and_the_generator_is_told():
 
 
 def test_every_project_takes_every_place_once():
-    assert all(sorted(o[i] for o in M.ORDERS) == sorted(M.ABOUT) for i in range(3))
+    assert all(sorted(o[i] for o in M.ORDERS) == sorted(M.ORDERS[0]) for i in range(3))
 
 
 def _result(end):
     """Per project alone: 1 of 2 right at the end; carried: `end` labels. No Playbook: 0 of 2 right."""
     items = [{"id": "1", "group": "1", "gold": "Yes"}, {"id": "2", "group": "2", "gold": "No"}]
-    alone = {n: {"curve": [["No", "Yes"], ["Yes", "Yes"], ["Yes", "Yes"], ["Yes", "Yes"]], "log": [], "rules": []} for n in M.ABOUT}
+    alone = {n: {"curve": [["No", "Yes"], ["Yes", "Yes"], ["Yes", "Yes"], ["Yes", "Yes"]], "log": [], "rules": []} for n in M.ORDERS[0]}
     orders = {"-".join(o): [{"project": o[0], **alone[o[0]], "earlier": {}}]
               + [{"project": n, "curve": [["Yes", "Yes"], end, end, end], "log": [], "rules": [], "earlier": {q: ["No", "Yes"] for q in o[:i + 1]}}
                  for i, n in enumerate(o[1:], 1)] for o in M.ORDERS}
-    return json.loads(json.dumps({"items": {n: {"a": items} for n in M.ABOUT}, "repeats": {"a": {"alone": alone, "orders": orders}}}))
+    return json.loads(json.dumps({"items": {n: {"a": items} for n in M.ORDERS[0]}, "repeats": {"a": {"alone": alone, "orders": orders}}}))
 
 
 def test_comparisons_use_the_right_sides():
@@ -92,11 +92,11 @@ def test_own_run_labels_the_same_items_with_the_projects_own_rules(tmp_path, mon
     r = _result(["Yes", "Yes"])
     for stages in r["repeats"]["a"]["orders"].values():
         for st in stages:
-            st["rules"] = [RULE(1, "other", *(n for n in M.ABOUT if n != st["project"])), RULE(2, "mine", st["project"])]
+            st["rules"] = [RULE(1, "other", *(n for n in M.ORDERS[0] if n != st["project"])), RULE(2, "mine", st["project"])]
     (tmp_path / "cumulate.json").write_text(json.dumps(r))
     monkeypatch.setattr(M, "OUT", tmp_path)
     monkeypatch.setattr(M, "read_jsonl", lambda path: [])
-    monkeypatch.setattr(M, "load", lambda: {n: (n, {"a": ([], r["items"][n]["a"])}) for n in M.ABOUT})
+    monkeypatch.setattr(M, "load", lambda: {n: (n, {"a": ([], r["items"][n]["a"])}) for n in M.ORDERS[0]})
     seen = []
     monkeypatch.setattr(M.OwnCalls, "label", lambda self, p, items, rules, tag: seen.append([x["text"] for x in rules]) or ["Yes"] * len(items))
     M.run_own(.1)

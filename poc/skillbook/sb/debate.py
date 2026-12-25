@@ -323,7 +323,13 @@ def main():
     m = sub.add_parser("cumulate")                    # sb/cumulate.py: one Playbook per project against a carried one
     m.add_argument("step", choices=("run", "report", "own", "own-report"))
     m.add_argument("--cap", type=float, default=13)
+    s = sub.add_parser("similar")                     # sb/similar.py: carrying between two projects of the same kind
+    s.add_argument("step", choices=("run", "report"))
+    s.add_argument("--cap", type=float, default=3.5)
     a = ap.parse_args()
+    if a.cmd == "similar":
+        from . import similar
+        return similar.main(a.step, a.cap)
     if a.cmd == "cumulate":
         from . import cumulate
         return cumulate.main(a.step, a.cap)
