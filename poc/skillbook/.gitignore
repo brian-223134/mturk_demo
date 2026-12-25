@@ -46,5 +46,7 @@
 !/sb/grow.py
 !/sb/decide.py
 !/sb/decide_ext.py
+!/sb/projects.py
+!/sb/screen.py
 
 __pycache__/

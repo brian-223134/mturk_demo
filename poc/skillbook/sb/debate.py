@@ -314,7 +314,19 @@ def main():
     e = sub.add_parser("transfer")                    # sb/decide_ext.py: the decision-model check on FRANK and LFQA
     e.add_argument("step", choices=("run", "report"))
     e.add_argument("--cap", type=float, default=0.3)
+    q = sub.add_parser("prep")                        # sb/projects.py: before the per-project / cumulative comparison
+    q.add_argument("step", choices=("run", "report"))
+    q.add_argument("--cap", type=float, default=1.5)
+    c = sub.add_parser("screen")                      # sb/screen.py: candidate projects for that comparison
+    c.add_argument("step", choices=("run", "report"))
+    c.add_argument("--cap", type=float, default=1.6)
     a = ap.parse_args()
+    if a.cmd == "screen":
+        from . import screen
+        return screen.main(a.step, a.cap)
+    if a.cmd == "prep":
+        from . import projects
+        return projects.main(a.step, a.cap)
     if a.cmd == "transfer":
         from . import decide_ext
         return decide_ext.main(a.step, a.cap)

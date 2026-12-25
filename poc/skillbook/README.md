@@ -45,6 +45,8 @@ routing: 등급·만장일치·logprob·검증 모델 동의로 규칙을 만들
 | `sb/grow.py` | HealthFC에서 Playbook이 라운드마다 좋아지는지: 라운드 80건 중 전문가 30건 검토로 갱신. 라벨+이유 합치로 고른 30건, 무작위 30건, 갱신 없음을 순서를 바꿔 두 번 비교하고, 학습이 끝난 뒤 holdout 300건으로 측정 |
 | `sb/decide.py` | decision model(선택지별 확률을 한 번에 내는 모델)로 AI 라벨을 다시 확인: 선택지 순서를 뒤집어 두 번 묻고 평균, 라벨+이유 합치에 더했을 때의 효과 |
 | `sb/decide_ext.py` | 같은 decision model 확인이 FRANK·LFQA에서도 통하는지: HealthFC에서 정한 확률 기준을 바꾸지 않고 적용, 저장된 세 라벨러의 답을 재사용 |
+| `sb/screen.py` | 비교에 쓸 후보 데이터(PubHealth, FaithBench, TTCW)에서 Playbook으로 오를 여지가 있는지 확인: 데이터마다 Playbook을 두 번 만들어 평균 |
+| `sb/projects.py` | 프로젝트별·누적 Playbook 비교의 준비: 규칙 수정을 하나씩 따로 받아들이기, LFQA·AnnoMI에서 Playbook으로 오를 여지가 있는지 확인 |
 | `tests/` | 위 코드의 단위 테스트(API 호출 없음) |
 
 ## 준비
@@ -101,7 +103,11 @@ PYTHONPATH=. .venv/bin/python -m sb.staged <key>          # 순차 검증에 필
 ./run_debate_env.sh decide confirm --cap 0.7              # 고정한 기준을 holdout에 한 번 적용 (유료)
 ./run_debate_env.sh transfer run --cap 0.3                # FRANK·LFQA train의 decision model 확률 (유료)
 ./run_debate_env.sh transfer report                       # 현재 규칙, 1–10 점수와 비교 (API 호출 없음)
+./run_debate_env.sh prep run --cap 1.5                    # 규칙 하나씩 받아들이기, LFQA·AnnoMI 상승 폭 확인 (유료, ext_data/raw/annomi/AnnoMI-full.csv 필요)
 ./run_debate_env.sh book noexpl --cap 0.5                 # 전문가 설명 없이 라벨만으로 HealthFC Playbook을 두 번 만들어 비교 (유료)
+./run_debate_env.sh screen run --cap 1.6                  # 후보 데이터 세 개의 상승 폭 확인 (유료, ext_data/raw/{pubhealth,faithbench,ttcw} 필요)
+./run_debate_env.sh screen report                         # 결과 (API 호출 없음)
+./run_debate_env.sh prep report                           # 결과 (API 호출 없음)
 ```
 
 - 유료 단계는 모두 예산 상한 안에서만 돕니다. 같은 요청은 캐시에서 읽으므로 다시 실행해도 비용이 들지 않습니다.
