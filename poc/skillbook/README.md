@@ -39,6 +39,8 @@ routing: 등급·만장일치·logprob·검증 모델 동의로 규칙을 만들
 | `sb/generalize.py` | 한 데이터셋에서 고른 규칙이 다른 데이터셋에도 통하는지: 데이터셋 간 전이, 한 데이터셋 빼고 고르기, 튜닝 없는 고정 규칙, 등급별 오류율 |
 | `sb/cand.py` | 후보 라벨러 하나를 기존 라벨러 옆에 두고 비교: 시험 호출(reasoning off 확인), train에서 조합 비교, 고정한 조합(주 라벨러 + 후보, 둘 다 10)의 2×2 |
 | `sb/staged.py` | 사람에게 보낸 항목을 한 명씩 순서대로 검증할 때 필요한 사람 라벨 수와 최종 오답: 과반이 정해지면 중단, 두 라벨러의 confidence가 높고 첫 사람이 AI와 같으면 한 명에서 중단. τ는 모든 데이터셋에 공통으로 train에서 고른다. 사람 라벨이 여러 명인 데이터셋만 |
+| `sb/hfc.py` | HealthFC(건강 주장 판정): 기사 단위 분할(seed 50, 라운드 5개 × 80, holdout 300), 라벨·우호·반대·심판 프롬프트, 답변 해석. 전문가 설명은 정답을 말하므로 라벨링 입력에 넣지 않는다 |
+| `sb/debate.py` | AI가 맡을 라벨을 고르는 두 방식 비교: 우호·반대 토론 뒤 심판의 재판정, 세 라벨러의 라벨과 이유 합치. 대조군은 토론 없는 재판정. 실행마다 비용 상한을 둔다 |
 | `tests/` | 위 코드의 단위 테스트(API 호출 없음) |
 
 ## 준비
@@ -76,6 +78,15 @@ PYTHONPATH=. .venv/bin/python -m sb.cand compare <key>    # train에서 조합 �
 ./run_cand_env.sh run <key> --split test                  # 조합을 정한 뒤에만
 PYTHONPATH=. .venv/bin/python -m sb.cand final <key>      # 고정한 조합의 2×2 (API 호출 없음)
 PYTHONPATH=. .venv/bin/python -m sb.staged <key>          # 순차 검증에 필요한 사람 라벨 수 (API 호출 없음)
+```
+
+토론의 심판은 `models.local.json`의 `judge`에 넣습니다. 없으면 `candidates`의 첫 모델을 씁니다. 데이터는 `ext_data/raw/healthfc/Datensatz.csv`에 두며 저장소에는 올리지 않습니다.
+
+```bash
+./run_debate_env.sh split                                 # 분할 크기와 라벨 수 (API 호출 없음)
+./run_debate_env.sh probe --n 30 --cap 0.05               # 시험 호출 (유료, seed 항목만)
+./run_debate_env.sh rounds --cap 0.6                      # 라운드용 400건 비교 (유료, 끊겨도 이어서 실행)
+./run_debate_env.sh report                                # 네 라운드에서 고른 기준을 남은 라운드에 적용 (API 호출 없음)
 ```
 
 - 유료 단계는 모두 예산 상한 안에서만 돕니다. 같은 요청은 캐시에서 읽으므로 다시 실행해도 비용이 들지 않습니다.

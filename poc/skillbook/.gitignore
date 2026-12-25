@@ -12,6 +12,7 @@
 !/run_multi10_env.sh
 !/run_ext_env.sh
 !/run_cand_env.sh
+!/run_debate_env.sh
 !/sb/
 !/tests/
 
@@ -39,5 +40,7 @@
 !/sb/ext_book.py
 !/sb/cand.py
 !/sb/staged.py
+!/sb/hfc.py
+!/sb/debate.py
 
 __pycache__/
