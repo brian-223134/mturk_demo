@@ -329,7 +329,13 @@ def main():
     n = sub.add_parser("principles")                  # sb/principles.py: rules rewritten without label names for the next project
     n.add_argument("step", choices=("run", "report"))
     n.add_argument("--cap", type=float, default=1.0)
+    i = sub.add_parser("inherit")                     # sb/inherit.py: expert labels a task needs when it starts with the other tasks' Playbooks
+    i.add_argument("step", choices=("run", "report"))
+    i.add_argument("--cap", type=float, default=5)
     a = ap.parse_args()
+    if a.cmd == "inherit":
+        from . import inherit
+        return inherit.main(a.step, a.cap)
     if a.cmd == "principles":
         from . import principles
         return principles.main(a.step, a.cap)

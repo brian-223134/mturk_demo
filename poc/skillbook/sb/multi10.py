@@ -55,10 +55,10 @@ def conf_text(task):
             + "\n".join(f"- {w}" for w in ws))
 
 
-def turn2(call, unit, pred):
-    """Same layout as confx.turn2 (case5), with the 1-10 rubric and 'integer 1-10'."""
+def turn2(call, unit, pred, conf=None):
+    """Same layout as confx.turn2 (case5), with the 1-10 rubric and 'integer 1-10'. conf: another confidence text than the task's own."""
     cval = "integer 1-10"
-    parts = ["# Confidence\n" + conf_text(call.task)]
+    parts = ["# Confidence\n" + (conf or conf_text(call.task))]
     if call.task in confx.LIST_NOTE:
         pos = "Grounded" if call.task == T["a2"] else "Covered"
         what = "Atomic Fact" if call.task == T["a2"] else "Subquery"

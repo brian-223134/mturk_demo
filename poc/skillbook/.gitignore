@@ -51,5 +51,6 @@
 !/sb/cumulate.py
 !/sb/similar.py
 !/sb/principles.py
+!/sb/inherit.py
 
 __pycache__/
