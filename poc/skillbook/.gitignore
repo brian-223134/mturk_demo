@@ -50,5 +50,6 @@
 !/sb/screen.py
 !/sb/cumulate.py
 !/sb/similar.py
+!/sb/principles.py
 
 __pycache__/

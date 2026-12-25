@@ -326,7 +326,13 @@ def main():
     s = sub.add_parser("similar")                     # sb/similar.py: carrying between two projects of the same kind
     s.add_argument("step", choices=("run", "report"))
     s.add_argument("--cap", type=float, default=3.5)
+    n = sub.add_parser("principles")                  # sb/principles.py: rules rewritten without label names for the next project
+    n.add_argument("step", choices=("run", "report"))
+    n.add_argument("--cap", type=float, default=1.0)
     a = ap.parse_args()
+    if a.cmd == "principles":
+        from . import principles
+        return principles.main(a.step, a.cap)
     if a.cmd == "similar":
         from . import similar
         return similar.main(a.step, a.cap)
