@@ -335,7 +335,13 @@ def main():
     k = sub.add_parser("medcalc")                     # sb/medcalc.py: expert knowledge and edge cases on a task with a numeric answer
     k.add_argument("step", choices=("probe", "run", "report", "main", "main-report"))
     k.add_argument("--cap", type=float)
+    h = sub.add_parser("headroom")                    # sb/headroom.py: is there room for knowledge that is not in the book
+    h.add_argument("step", choices=("run", "report"))
+    h.add_argument("--cap", type=float, default=0.5)
     a = ap.parse_args()
+    if a.cmd == "headroom":
+        from . import headroom
+        return headroom.run(a.cap) if a.step == "run" else headroom.report()
     if a.cmd == "medcalc":
         from . import medcalc
         return medcalc.main(a.step, a.cap)

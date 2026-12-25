@@ -54,5 +54,6 @@
 !/sb/inherit.py
 !/sb/medcalc.py
 !/sb/medcalc_main.py
+!/sb/headroom.py
 
 __pycache__/
