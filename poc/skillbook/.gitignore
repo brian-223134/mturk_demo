@@ -55,5 +55,6 @@
 !/sb/medcalc.py
 !/sb/medcalc_main.py
 !/sb/headroom.py
+!/sb/beans.py
 
 __pycache__/
