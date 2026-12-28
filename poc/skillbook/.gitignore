@@ -63,6 +63,7 @@
 !/sb/endoscapes.py
 !/sb/huqin.py
 !/sb/huqin_grow.py
+!/sb/sapsucker.py
 !/sb/frames.swift
 
 __pycache__/

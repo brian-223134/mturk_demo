@@ -238,16 +238,23 @@ def sound(x, rate):
     return b"RIFF" + struct.pack("<I", 36 + len(data)) + b"WAVEfmt " + struct.pack("<IHHIIHH", 16, 1, 1, rate, 2 * rate, 2, 16) + b"data" + struct.pack("<I", len(data)) + data
 
 
-def drawing(x, rate, width=900, height=512, window=2048):
-    """Grey picture: spectrogram (150 Hz to 9.6 kHz, 70 dB), a line, loudness, marks every 0.1 s."""
+def drawing(x, rate, width=900, height=512, window=2048, low=150, high=9600, box=None):
+    """Grey picture: spectrogram (low to high Hz, 70 dB), a line, loudness, marks every 0.1 s. box: (from s, to s, from Hz, to Hz) is outlined, and its loudest point is white."""
     pad = np.concatenate([np.zeros(window // 2), x, np.zeros(window // 2)])
     at = np.linspace(0, len(x) - 1, width).astype(int)
     cut = np.stack([pad[a:a + window] for a in at])
     power = abs(np.fft.rfft(cut * np.hanning(window), 4 * window))
-    f = np.geomspace(9600, 150, height) * 4 * window / rate
+    f = np.geomspace(high, low, height) * 4 * window / rate
     k = f.astype(int)
     p = (power[:, k] * (1 - f + k) + power[:, k + 1] * (f - k)).T
-    upper = (np.clip(1 + 20 * np.log10(p / p.max() + 1e-9) / 70, 0, 1) * 255).astype(np.uint8)
+    top = p.max()
+    if box:
+        left, right = (min(max(int(t * rate / len(x) * width), 0), width - 1) for t in box[:2])
+        under, over = (min(max(int(np.log(high / max(v, 1)) / np.log(high / low) * height), 0), height - 1) for v in box[2:])
+        top = p[over:under + 1, left:right + 1].max()
+    upper = (np.clip(1 + 20 * np.log10(p / top + 1e-9) / 70, 0, 1) * 255).astype(np.uint8)
+    if box:
+        upper[[over, under], left:right + 1] = upper[over:under + 1, left] = upper[over:under + 1, right] = 255
     loud = np.sqrt((cut[:, window // 2 - 240:window // 2 + 240] ** 2).mean(1))
     lower = np.where(np.arange(120)[:, None] >= 119 - loud / loud.max() * 115, 200, 0).astype(np.uint8)
     marks = np.zeros((14, width), np.uint8)

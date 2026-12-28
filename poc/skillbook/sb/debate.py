@@ -349,6 +349,9 @@ def main():
     q = sub.add_parser("huqin")                       # sb/huqin.py: can the labelers name a playing technique, from which input
     q.add_argument("step", choices=("run", "compare", "report", "grow", "grow-report"))
     q.add_argument("--cap", type=float, default=0.5)
+    v = sub.add_parser("sapsucker")                   # sb/sapsucker.py: can the labelers name a bird, by ear or from the spectrogram
+    v.add_argument("step", choices=("run", "report"))
+    v.add_argument("--cap", type=float, default=0.5)
     b = sub.add_parser("beans")                       # sb/beans.py: can the labelers read photos, and is there room for a Playbook
     b.add_argument("step", choices=("run", "report", "grow", "grow-report", "route", "route-report"))      # sb/beans.py, beans_grow.py, beans_route.py
     b.add_argument("--cap", type=float, default=0.5)
@@ -366,6 +369,9 @@ def main():
         if a.step.startswith("grow"):
             return huqin_grow.run(a.cap) if a.step == "grow" else huqin_grow.report()
         return huqin.report() if a.step == "report" else getattr(huqin, a.step)(a.cap)
+    if a.cmd == "sapsucker":
+        from . import sapsucker
+        return sapsucker.run(a.cap) if a.step == "run" else sapsucker.report()
     if a.cmd == "beans":
         from . import beans, beans_grow, beans_route
         return {"run": lambda: beans.run(a.cap), "report": beans.report, "grow": lambda: beans_grow.run(a.cap), "grow-report": beans_grow.report,
