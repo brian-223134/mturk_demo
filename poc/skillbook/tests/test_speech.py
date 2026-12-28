@@ -25,6 +25,7 @@ def test_a_wrong_word_is_paired_with_the_same_word_of_another_speaker():
     assert [(x["utt"], x["gold"], x["nth"]) for x in wrong] == [("u1", 3, [1, 2])] and len(right["HAD"]) == 2       # three of five experts: neither
     items = P.choose(wrong, right)
     assert sorted((x["utt"], x["gold"]) for x in items) == [("u1", 3), ("u2", 0)] and len({x["pair"] for x in items}) == 1
+    assert P.choose(wrong, right, without={"u1"}) == []                                      # a recording used before is not used again
 
 
 def test_the_labeler_gets_the_recording_and_no_answer():

@@ -18,8 +18,13 @@ Fixed before the run, on the main labeler with the guide. The data set goes on t
                accused sound when the word was right
 If only another labeler hears, that is reported as a lead to be checked on new items, not as a pass.
 
+The first run passed the first two and missed the third by one answer (20 of 42). `recheck` asks again, once: PAIRS new pairs from recordings that
+the first run did not use, the main labeler, the same three criteria, and the new items alone decide. Fixed before it was run: a second miss
+puts the data set on hold.
+
   SB_BUDGET_USD=... ./run_debate_env.sh speech run [--cap 0.5]           # paid; writes runs/projects/speech.json
-  ./run_debate_env.sh speech report
+  SB_BUDGET_USD=... ./run_debate_env.sh speech recheck [--cap 1.5]       # paid; writes runs/projects/speech_recheck.json
+  ./run_debate_env.sh speech report                                      # both runs
 """
 import base64
 import json
@@ -32,7 +37,7 @@ from . import debate, llm
 from .common import ROOT, read_jsonl
 from .projects import OUT
 
-TAG = "projects/speech"
+TAG, GROW_TAG = "projects/speech", "projects/speechgrow"      # the recheck counts toward the growth experiment's cap
 DATA = ROOT / "ext_data" / "raw" / "speechocean" / "speechocean762"
 LABELERS = tuple(debate._MODELS.get("listeners") or {})       # "listeners" in models.local.json, the main one first
 PAIRS, CLEAR, MOST = 60, 4, 4
@@ -95,12 +100,13 @@ def words(details, utterances, speaker):
     return wrong, right
 
 
-def choose(wrong, right, pairs=PAIRS, seed=5):
-    """`pairs` wrong words, each with the same word read right by another speaker, mixed."""
+def choose(wrong, right, pairs=PAIRS, seed=5, without=(), most=MOST):
+    """`pairs` wrong words, each with the same word read right by another speaker, mixed. No recording in `without` is used."""
+    wrong, right = [x for x in wrong if x["utt"] not in without], {w: [y for y in ys if y["utt"] not in without] for w, ys in right.items()}
     rng, out, per, used = random.Random(seed), [], Counter(), set()
     for x in rng.sample(wrong, len(wrong)):
-        fits = [y for y in right[x["word"]] if y["speaker"] != x["speaker"] and (y["utt"], *y["nth"]) not in used]
-        if len(out) == 2 * pairs or not fits or per["s", x["speaker"]] >= MOST or per["w", x["word"]] >= MOST:
+        fits = [y for y in right.get(x["word"], []) if y["speaker"] != x["speaker"] and (y["utt"], *y["nth"]) not in used]
+        if len(out) == 2 * pairs or not fits or per["s", x["speaker"]] >= most or per["w", x["word"]] >= most:
             continue
         y = rng.choice(fits)
         used.add((y["utt"], *y["nth"]))
@@ -119,12 +125,16 @@ def load(part):
 
 ########## asking ##########
 
-def message(x, guide, wav=None):
+def recording(x):
+    return (DATA / "WAVE" / f"SPEAKER{x['speaker']}" / f"{x['utt']}.WAV").read_bytes()
+
+
+def message(x, guide, wav=None, more="", text=PROMPT):
+    """more: a Playbook, or the situations when `text` asks which of them hold"""
     nth, of = x["nth"]
-    text = PROMPT
     for k, v in {"{AUDIO}": "; you hear the recording" if wav else ". The recording is missing, so give your best guess", "{SENTENCE}": x["sentence"],
                  "{WORD}": x["word"] + (f" (number {nth} of {of} in the sentence)" if of > 1 else ""),
-                 "{SOUNDS}": ", ".join(f"{i} {p}" for i, p in enumerate(x["sounds"], 1)), "{GUIDE}": GUIDE + "\n" if guide else ""}.items():
+                 "{SOUNDS}": ", ".join(f"{i} {p}" for i, p in enumerate(x["sounds"], 1)), "{GUIDE}": (GUIDE + "\n" if guide else "") + (more + "\n\n" if more else ""), "{LOOKS}": more}.items():
         text = text.replace(k, v)
     sound = [{"type": "input_audio", "input_audio": {"data": base64.b64encode(wav).decode(), "format": "wav"}}] if wav else []
     return [{"role": "user", "content": sound + [{"type": "text", "text": text}]}]
@@ -137,18 +147,21 @@ def parse(raw, x):
     return {"wrong": n if n is not None and n <= len(x["sounds"]) else None, "heard": h.group(1) if h else raw[:200]}
 
 
-def run(cap_usd):
-    items = choose(*load("train"))
-    cap = debate.Cap(cap_usd, before=sum(r.get("cost") or 0 for r in read_jsonl(llm.USAGE_LOG) if r["tag"].startswith(TAG + "/")))
+def run(cap_usd, again=False):
+    first = choose(*load("train"))
+    items = choose(*load("train"), without={x["utt"] for x in first}) if again else first
+    tag, name = (GROW_TAG, "speech_recheck.json") if again else (TAG, "speech.json")
+    cap = debate.Cap(cap_usd, before=sum(r.get("cost") or 0 for r in read_jsonl(llm.USAGE_LOG) if r["tag"].startswith(tag + "/")))
     out = {"items": items, "answers": {}}
-    jobs = [(k, c) for k in LABELERS for c in ("guide", "none")]
-    jobs.insert(2, (LABELERS[0], "blind"))
+    jobs = [(k, c) for k in (LABELERS[:1] if again else LABELERS) for c in ("guide", "none")]
+    if not again:
+        jobs.insert(2, (LABELERS[0], "blind"))
 
     def one(job):
         key, cond, x = job
-        wav = None if cond == "blind" else (DATA / "WAVE" / f"SPEAKER{x['speaker']}" / f"{x['utt']}.WAV").read_bytes()
+        wav = None if cond == "blind" else recording(x)
         try:
-            return parse(debate.caller(cap, f"{TAG}/{cond}", [], tries=4)(key, "label", message(x, cond == "guide", wav)), x)
+            return parse(debate.caller(cap, f"{tag}/{cond}", [], tries=4)(key, "label", message(x, cond == "guide", wav)), x)
         except llm.LLMError as e:
             print("  no answer:", x["id"], key, str(e)[:200], flush=True)
             return {"wrong": None, "heard": ""}
@@ -163,7 +176,7 @@ def run(cap_usd):
     except debate.CapReached as e:
         print("stopped:", e)
     out["cost"] = cap.used()
-    (OUT / "speech.json").write_text(json.dumps(out, ensure_ascii=False))
+    (OUT / name).write_text(json.dumps(out, ensure_ascii=False))
     print(f"cost ${cap.used():.4f} of ${cap_usd}")
 
 
@@ -186,7 +199,13 @@ def verdict(items, answers):
 
 
 def report():
-    d = json.loads((OUT / "speech.json").read_text())
+    for name in ("speech.json", "speech_recheck.json"):
+        if (OUT / name).exists():
+            print(f"== {name}")
+            show(json.loads((OUT / name).read_text()))
+
+
+def show(d):
     items = d["items"]
     print(f"{len(items)} words, {sum(x['gold'] > 0 for x in items)} with a wrong sound, {len({x['speaker'] for x in items})} speakers, {len({x['word'] for x in items})} words")
     for k, got in d["answers"].items():

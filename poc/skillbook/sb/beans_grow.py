@@ -119,9 +119,9 @@ def entry(e):
     return (f"When {e['when']}: " if e["when"] else "") + e["do"] + (f" (Why: {e['why']})" if e["why"] else "")
 
 
-def view(book):
+def view(book, kinds=KINDS):
     """The Playbook as the labeler reads it."""
-    parts = [f"## {title}\n" + "\n".join(f"- {entry(e)}" for e in es) for kind, title in KINDS if (es := [e for e in book if e["kind"] == kind])]
+    parts = [f"## {title}\n" + "\n".join(f"- {entry(e)}" for e in es) for kind, title in kinds if (es := [e for e in book if e["kind"] == kind])]
     return "# Playbook\nWhat earlier work with experts taught. Follow it where it applies.\n\n" + "\n\n".join(parts) if parts else ""
 
 
@@ -145,7 +145,7 @@ def apply(book, edits):
             out.remove(by.pop(old["rid"]))
         elif op == "revise" and old and do and (old["kind"] != "edge" or clean(e.get("when"))):
             old.update(when=clean(e.get("when")), do=do, why=clean(e.get("why")))
-        elif op == "add" and do and (e.get("kind") == "general" and len(set(e.get("photos") or [])) >= 2 or e.get("kind") == "edge" and clean(e.get("when"))):
+        elif op == "add" and do and (e.get("kind") == "general" and len(set(e.get("photos") or e.get("words") or [])) >= 2 or e.get("kind") == "edge" and clean(e.get("when"))):
             new = {"rid": f"K{nxt}", "kind": e["kind"], "when": clean(e.get("when")), "do": do, "why": clean(e.get("why"))}
             by[new["rid"]] = new
             out.append(new)
@@ -170,13 +170,13 @@ def lesson(book, items, answers, read, seed):
     return [{"role": "user", "content": content}]
 
 
-def learn(start, rounds, label, generate, read, name, say=print):
-    """label(items, book, name) -> answers. -> [the Playbook after each round, with what happened]"""
+def learn(start, rounds, label, generate, teach, name, say=print):
+    """label(items, book, name) -> answers; teach(book, items, answers, round) -> what the generator reads. -> [the Playbook after each round, with what happened]"""
     book, log = start, []
     count = lambda items, answers: sum(a["label"] == x["gold"] for x, a in zip(items, answers))
     for n, items in enumerate(rounds, 1):
         before = label(items, book, f"{name}/{n}")
-        ask = lesson(book, items, before, read, n)
+        ask = teach(book, items, before, n)
         new, notes = apply(book, generate(ask, f"{name}/{n}")) if ask else (book, ["nothing wrong"])
         after = label(items, new, f"{name}/{n}after") if new != book else before
         ok = count(items, after) >= count(items, before)
@@ -199,20 +199,23 @@ def parse_meets(raw, ids):
 ########## run ##########
 
 class Agent:
+    tag = TAG
+
     def __init__(self, cap):
         self.cap = cap
 
     def read(self, x):
         return (ROOT / x["path"]).read_bytes()
 
-    def each(self, items, tag, message, parse, empty, key=MAIN):
-        ask = debate.caller(self.cap, f"{TAG}/{tag}", [], tries=4)
+    def each(self, items, tag, message, parse, empty, key=MAIN, by_item=False):
+        """by_item: parse(item) gives the parser, for answers that can only be read beside the item"""
+        ask = debate.caller(self.cap, f"{self.tag}/{tag}", [], tries=4)
 
         def one(x):
             try:
-                return parse(ask(key, "label", message(x)))
+                return (parse(x) if by_item else parse)(ask(key, "label", message(x)))
             except llm.LLMError as e:
-                print("  no answer:", x["path"].split("/")[0], str(e)[:120], flush=True)
+                print("  no answer:", str(e)[:120], flush=True)
                 return empty
         with ThreadPoolExecutor(16) as ex:
             return list(ex.map(one, items))
@@ -232,7 +235,7 @@ class Agent:
     def generate(self, messages, name):
         for n in range(2):                                   # a reply without usable JSON is asked once more
             with self.cap.hold(MAX_GEN_USD):
-                raw, _ = llm.chat(messages, {**GEN, **({"user": "retry"} if n else {})}, f"{TAG}/gen/{name}", retries=1)
+                raw, _ = llm.chat(messages, {**GEN, **({"user": "retry"} if n else {})}, f"{self.tag}/gen/{name}", retries=1)
             try:
                 edits = llm.parse_json(raw).get("edits")
                 if isinstance(edits, list):
@@ -242,27 +245,26 @@ class Agent:
         raise llm.LLMError("the generator gave no edits")
 
 
-def run(cap_usd):
-    data = prepare()
-    agent = Agent(debate.Cap(cap_usd, before=sum(r.get("cost") or 0 for r in read_jsonl(llm.USAGE_LOG) if r["tag"].startswith(TAG + "/"))))
-    ev, result = data["eval"], {"eval": data["eval"], "learn": {}, "meets": {}, "answers": {}}
+def experiment(agent, rounds, ev, earlier, teach, out, base, steps, second):
+    """Learning and every condition, in the order in which a cap may cut them off. base: the name for the second labeler without a Playbook;
+    steps: (condition without a Playbook, arguments of agent.label), the first ones before the Playbook is measured."""
+    result = {"eval": ev, "learn": {}, "meets": {}, "answers": {}}
 
     def save():
         result["cost"] = agent.cap.used()
-        (OUT / "beans_grow.json").write_text(json.dumps(result, ensure_ascii=False))
+        (OUT / out).write_text(json.dumps(result, ensure_ascii=False))
 
     def grow(name, start):
         with ThreadPoolExecutor(len(BUILDS)) as ex:
-            logs = ex.map(lambda b: learn(start(b), data["rounds"][b], agent.label, agent.generate, agent.read, f"{name}/{b}", lambda s: print(s, flush=True)),
-                          BUILDS)
+            logs = ex.map(lambda b: learn(start(b), rounds[b], agent.label, agent.generate, teach, f"{name}/{b}", lambda s: print(s, flush=True)), BUILDS)
             result["learn"][name] = dict(zip(BUILDS, logs))
         save()
 
-    def measure(name, book=None, guide=True, key=MAIN):
+    def measure(name, book=None, **how):
         """book: function of the build, or None for a condition that is the same for both"""
         for b in BUILDS if book else ("",):
             k = f"{name}/{b}" if b else name
-            got = result["answers"][k] = agent.label(ev, book(b) if b else [], f"eval/{k}", guide, key)
+            got = result["answers"][k] = agent.label(ev, book(b) if b else [], f"eval/{k}", **how)
             print(f"[{k}] {sum(a['label'] == x['gold'] for x, a in zip(ev, got))} right of {len(ev)}, spent ${agent.cap.used():.3f}", flush=True)
             save()
     last = lambda name: lambda b: result["learn"][name][b][-1]["book"]
@@ -270,22 +272,29 @@ def run(cap_usd):
         grow("book", lambda b: [])
         for b in BUILDS:
             result["meets"][b] = agent.meets(ev, last("book")(b), f"meets/{b}")
-            print(f"[meets/{b}] {sum(map(bool, result['meets'][b]))} photos meet an edge condition", flush=True)
+            print(f"[meets/{b}] {sum(map(bool, result['meets'][b]))} items meet an edge condition", flush=True)
         save()
-        measure("guide")
+        measure(steps[0][0], **steps[0][1])
         measure("book", last("book"))
         measure("no_edge", lambda b: without_edge(last("book")(b)))
-        measure("none", guide=False)
+        measure(steps[1][0], **steps[1][1])
         grow("cumulative", earlier)
         measure("cumulative", last("cumulative"))
         measure("earlier", earlier)
-        measure("second_guide", key=SECOND)
-        measure("second_book", last("book"), key=SECOND)
-        for r in range(1, ROUNDS):
+        measure(f"second_{base}", key=second)
+        measure("second_book", last("book"), key=second)
+        for r in range(1, len(rounds[BUILDS[0]])):
             measure(f"round{r}", lambda b: result["learn"]["book"][b][r - 1]["book"])
     except debate.CapReached as e:
         print("stopped:", e)
     save()
+
+
+def run(cap_usd):
+    data = prepare()
+    agent = Agent(debate.Cap(cap_usd, before=sum(r.get("cost") or 0 for r in read_jsonl(llm.USAGE_LOG) if r["tag"].startswith(TAG + "/"))))
+    experiment(agent, data["rounds"], data["eval"], earlier, lambda book, items, got, n: lesson(book, items, got, agent.read, n), "beans_grow.json",
+               base="guide", steps=(("guide", {}), ("none", {"guide": False})), second=SECOND)
     print(f"cost ${agent.cap.used():.4f} of ${cap_usd}")
 
 
@@ -296,7 +305,7 @@ def answers(result, name, b):
 
 
 def rows(result, plus, minus, pick, b):
-    return [{"group": x["id"], "d": (p["label"] == x["gold"]) - (m["label"] == x["gold"])}
+    return [{"group": x.get("group", x["id"]), "d": (p["label"] == x["gold"]) - (m["label"] == x["gold"])}
             for i, (x, p, m) in enumerate(zip(result["eval"], answers(result, plus, b), answers(result, minus, b))) if pick(i, x, b)]
 
 
@@ -322,36 +331,50 @@ def verdict(lo, hi, n, edge=False):
     return "yes" if lo > 0 else "it hurts" if hi < 0 else "not shown"
 
 
-def report():
-    result = json.loads((OUT / "beans_grow.json").read_text())
+def table(result, picks):
     names = list(dict.fromkeys(k.split("/")[0] for k in result["answers"]))
-    met = lambda i, x, b: bool(result["meets"][b][i])
-    picks = {"all": lambda i, x, b: True, **{c: lambda i, x, b, c=c: x["gold"] == c for c in B.LABELS}, "meets an edge": met,
-             "meets none": lambda i, x, b: not met(i, x, b), "validation": lambda i, x, b: x["part"] == "validation", "test": lambda i, x, b: x["part"] == "test"}
+    cell = lambda v: "-" if v is None else f"{v:.1%}"
     print(f"{'':20}" + "  ".join(names))
     for k, p in picks.items():
-        print(f"{k:20}" + "  ".join(f"{score(result, n, p):.1%}" for n in names))
-    for title, plus, minus, edge in QUESTIONS:
-        if plus in names and minus in names and (t := diff(result, plus, minus, met if edge else picks["all"])):
+        print(f"{k:20}" + "  ".join(cell(score(result, n, p)) for n in names))
+
+
+def compare(result, questions, beside):
+    names = {k.split("/")[0] for k in result["answers"]}
+    met, every = lambda i, x, b: bool(result["meets"][b][i]), lambda i, x, b: True
+    for title, plus, minus, edge in questions:
+        if plus in names and minus in names and (t := diff(result, plus, minus, met if edge else every)):
             d, lo, hi, n = t
             print(f"== {title}: {plus} - {minus} {d:+.1%} ({lo:+.1%} to {hi:+.1%}), {n} answers -> {verdict(lo, hi, n, edge)}")
             for b in BUILDS:
-                if one := diff(result, plus, minus, met if edge else picks["all"], (b,)):
-                    print(f"     build {b}: {one[0]:+.1%} ({one[1]:+.1%} to {one[2]:+.1%}), {one[3]} photos")
+                if one := diff(result, plus, minus, met if edge else every, (b,)):
+                    print(f"     build {b}: {one[0]:+.1%} ({one[1]:+.1%} to {one[2]:+.1%}), {one[3]} items")
     print("beside them")
-    for plus, minus in (("guide", "none"), ("book", "none"), ("no_edge", "guide"), ("book", "no_edge"), ("cumulative", "guide"), ("earlier", "guide"),
-                        ("second_book", "second_guide"), *((f"round{r}", "guide") for r in range(1, ROUNDS))):
+    for plus, minus in beside:
         if plus in names and minus in names:
             d, lo, hi, _ = diff(result, plus, minus)
             print(f"  {plus} - {minus}: {d:+.1%} ({lo:+.1%} to {hi:+.1%})")
-    for n in names:
-        mix = Counter((x["gold"], a["label"]) for b in BUILDS for x, a in zip(result["eval"], answers(result, n, b)) if a["label"] != x["gold"])
-        print(f"  mix-ups {n} (both builds): " + ", ".join(f"{g} -> {a} {c}" for (g, a), c in mix.most_common()))
+
+
+def books(result):
     for name, logs in result["learn"].items():
         for b, log in logs.items():
             print(f"-- {name} {b}: " + ", ".join(f"round {r['round']} {r['right_before']}->{r['right_after']}/{r['n']} {'kept' if r['kept'] else 'dropped'}"
                                                  for r in log))
             print(show(log[-1]["book"]))
-            if name == "book":
-                print("   photos that meet it:", dict(Counter(i for m in result["meets"][b] for i in m)))
+            if name == "book" and b in result["meets"]:
+                print("   items that meet it:", dict(Counter(i for m in result["meets"][b] for i in m)))
     print(f"cost ${result['cost']:.4f}")
+
+
+def report():
+    result = json.loads((OUT / "beans_grow.json").read_text())
+    met = lambda i, x, b: bool(result["meets"][b][i])
+    table(result, {"all": lambda i, x, b: True, **{c: lambda i, x, b, c=c: x["gold"] == c for c in B.LABELS}, "meets an edge": met,
+                   "meets none": lambda i, x, b: not met(i, x, b), "validation": lambda i, x, b: x["part"] == "validation", "test": lambda i, x, b: x["part"] == "test"})
+    compare(result, QUESTIONS, (("guide", "none"), ("book", "none"), ("no_edge", "guide"), ("book", "no_edge"), ("cumulative", "guide"), ("earlier", "guide"),
+                                ("second_book", "second_guide"), *((f"round{r}", "guide") for r in range(1, ROUNDS))))
+    for n in dict.fromkeys(k.split("/")[0] for k in result["answers"]):
+        mix = Counter((x["gold"], a["label"]) for b in BUILDS for x, a in zip(result["eval"], answers(result, n, b)) if a["label"] != x["gold"])
+        print(f"  mix-ups {n} (both builds): " + ", ".join(f"{g} -> {a} {c}" for (g, a), c in mix.most_common()))
+    books(result)

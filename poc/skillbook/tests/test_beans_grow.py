@@ -44,7 +44,7 @@ def test_a_round_that_makes_labels_worse_is_dropped():
     def generate(messages, name):
         prompts.append(messages)
         return [EDGE]
-    log = G.learn([], rounds, label, generate, lambda x: b"pixels", "book/a", say=lambda s: None)
+    log = G.learn([], rounds, label, generate, lambda k, xs, got, n: G.lesson(k, xs, got, lambda x: b"pixels", n), "book/a", say=lambda s: None)
     assert [r["kept"] for r in log] == [True, False] and len(log[-1]["book"]) == 1 and len(log[-1]["tried"]) == 2
     texts = [p["text"] for p in prompts[0][0]["content"] if p["type"] == "text"]
     assert sum("WRONG" in t for t in texts[1:]) == 2 and sum("(right)" in t for t in texts[1:]) == G.GOOD and "train/" not in json.dumps(prompts)
