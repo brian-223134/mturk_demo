@@ -58,5 +58,6 @@
 !/sb/beans.py
 !/sb/beans_grow.py
 !/sb/beans_route.py
+!/sb/speech.py
 
 __pycache__/

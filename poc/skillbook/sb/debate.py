@@ -41,6 +41,8 @@ MAX_CALL_USD = 0.003          # more than one call can cost here (1,500 output t
 def settings(key):
     if key in LABELERS:
         return LABELERS[key]
+    if key in (_MODELS.get("listeners") or {}):                # audio models: a setting that a provider lacks is null in the file and left out
+        return {k: v for k, v in {**LABEL_BASE, **_MODELS["listeners"][key]}.items() if v is not None}
     return {**(_MODELS["judge"] if key == "judge" else _MODELS["candidates"][key]), **LABEL_BASE}
 
 
@@ -338,10 +340,16 @@ def main():
     h = sub.add_parser("headroom")                    # sb/headroom.py: is there room for knowledge that is not in the book
     h.add_argument("step", choices=("run", "report"))
     h.add_argument("--cap", type=float, default=0.5)
+    w = sub.add_parser("speech")                      # sb/speech.py: can the labelers hear a wrong sound
+    w.add_argument("step", choices=("run", "report"))
+    w.add_argument("--cap", type=float, default=0.5)
     b = sub.add_parser("beans")                       # sb/beans.py: can the labelers read photos, and is there room for a Playbook
     b.add_argument("step", choices=("run", "report", "grow", "grow-report", "route", "route-report"))      # sb/beans.py, beans_grow.py, beans_route.py
     b.add_argument("--cap", type=float, default=0.5)
     a = ap.parse_args()
+    if a.cmd == "speech":
+        from . import speech
+        return speech.run(a.cap) if a.step == "run" else speech.report()
     if a.cmd == "beans":
         from . import beans, beans_grow, beans_route
         return {"run": lambda: beans.run(a.cap), "report": beans.report, "grow": lambda: beans_grow.run(a.cap), "grow-report": beans_grow.report,
