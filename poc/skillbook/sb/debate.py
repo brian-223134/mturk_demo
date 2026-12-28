@@ -339,12 +339,13 @@ def main():
     h.add_argument("step", choices=("run", "report"))
     h.add_argument("--cap", type=float, default=0.5)
     b = sub.add_parser("beans")                       # sb/beans.py: can the labelers read photos, and is there room for a Playbook
-    b.add_argument("step", choices=("run", "report", "grow", "grow-report"))      # grow: sb/beans_grow.py, does the agent learn from the labels
+    b.add_argument("step", choices=("run", "report", "grow", "grow-report", "route", "route-report"))      # sb/beans.py, beans_grow.py, beans_route.py
     b.add_argument("--cap", type=float, default=0.5)
     a = ap.parse_args()
     if a.cmd == "beans":
-        from . import beans, beans_grow
-        return {"run": lambda: beans.run(a.cap), "report": beans.report, "grow": lambda: beans_grow.run(a.cap), "grow-report": beans_grow.report}[a.step]()
+        from . import beans, beans_grow, beans_route
+        return {"run": lambda: beans.run(a.cap), "report": beans.report, "grow": lambda: beans_grow.run(a.cap), "grow-report": beans_grow.report,
+                "route": lambda: beans_route.run(a.cap), "route-report": beans_route.report}[a.step]()
     if a.cmd == "headroom":
         from . import headroom
         return headroom.run(a.cap) if a.step == "run" else headroom.report()

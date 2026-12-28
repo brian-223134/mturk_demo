@@ -57,5 +57,6 @@
 !/sb/headroom.py
 !/sb/beans.py
 !/sb/beans_grow.py
+!/sb/beans_route.py
 
 __pycache__/
