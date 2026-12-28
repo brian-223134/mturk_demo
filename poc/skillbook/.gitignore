@@ -56,5 +56,6 @@
 !/sb/medcalc_main.py
 !/sb/headroom.py
 !/sb/beans.py
+!/sb/beans_grow.py
 
 __pycache__/

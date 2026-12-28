@@ -53,10 +53,13 @@ def choose(files, seed=3):
     return [{"id": f"photo{i:03}", **x} for i, x in enumerate(items)]
 
 
-def message(jpeg, guide):
-    text = PROMPT.replace("{GUIDE}", GUIDE + "\n" if guide else "")
-    return [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()}},
-                                         {"type": "text", "text": text}]}]
+def picture(jpeg):
+    return {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()}}
+
+
+def message(jpeg, guide, playbook=""):
+    text = PROMPT.replace("{GUIDE}", (GUIDE + "\n" if guide else "") + (playbook + "\n\n" if playbook else ""))
+    return [{"role": "user", "content": [picture(jpeg), {"type": "text", "text": text}]}]
 
 
 def parse(raw):
