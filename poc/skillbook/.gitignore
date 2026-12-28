@@ -61,5 +61,7 @@
 !/sb/speech.py
 !/sb/speech_grow.py
 !/sb/endoscapes.py
+!/sb/huqin.py
+!/sb/frames.swift
 
 __pycache__/
