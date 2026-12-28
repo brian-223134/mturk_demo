@@ -27,10 +27,11 @@ hurts, otherwise not shown). Each question is answered on its own:
 Beside them: the techniques that were told apart side by side in the check (HEARD) and the others, each player, the Playbook after each round, and the
 second labeler with the same Playbooks. Three players are too few to say how much other players would differ.
 
-Result (12-28, stopped at the cap of $1.5 before 2 and 4 were measured): 1. it hurts, -7.8% (-13.5% to -2.6%), 40.3% -> 32.5%; builds -10.7% and -5.0%.
-3. not shown, +0.2% (-3.9% to +4.8%); one edge condition was said to fit nearly every clip. Short sounds the descriptions had right (DunG, Pizz) were
-mixed up again, with the words of the rules as the reason; techniques never named with the descriptions alone stayed near zero. Six of eight edits were
-dropped while learning. Whether the content of the rules or the longer text does the harm is open until 2 is measured.
+Result (12-28; stopped once at a cap of $1.5, finished under $2.8, spent $2.20): 1. it hurts, -7.8% (-13.5% to -2.6%), 40.3% -> 32.5%; builds -10.7%
+and -5.0%. 2. not shown, -4.0% (-9.2% to +0.7%); the unrelated rules alone: -3.8% (-7.9% to +0.0%) against the descriptions. 3. not shown, +0.2% (-3.9%
+to +4.8%); one edge condition was said to fit nearly every clip. 4. not shown, +4.0% (-0.7% to +9.2%), and no sign of growth: all eight edits of the
+cumulative Playbook were dropped, so it is the earlier one and 4 is 2 turned around. Short sounds the descriptions had right (DunG, Pizz) were mixed up
+again, with the words of the rules as the reason. The second labeler went up, 14.7% -> 18.0%, but called nine clips of ten DunG.
 
   SB_BUDGET_USD=... ./run_debate_env.sh huqin grow [--cap 1.5]           # paid; downloads the clips first; writes runs/projects/huqin_grow.json
   ./run_debate_env.sh huqin grow-report
