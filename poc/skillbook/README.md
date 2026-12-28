@@ -59,6 +59,7 @@ routing: 등급·만장일치·logprob·검증 모델 동의로 규칙을 만들
 | `sb/speech_grow.py` | 첫 오디오 데이터의 성장 실험: 잘못 낸 소리를 전문가의 표시로 배운 Playbook이 처음 듣는 화자에게도 통하는지, 관련 없는 규칙보다 나은지, edge case와 누적이 도움이 되는지 비교 (진행 방식은 `beans_grow.py`와 공유) |
 | `sb/endoscapes.py` | 수술 영상 프레임의 사전 확인: Endoscapes-CVS201에서 안전 기준의 충족 여부를 구분하는지, 공개된 체크리스트가 도움이 되는지, Playbook으로 오를 여지가 있는지, 관련 없는 규칙을 더해도 낮아지지 않는지 확인 |
 | `sb/huqin.py` | 후친 연주 클립의 사전 확인: CCOM-HuQin에서 주법 10종을 구분하는지, 소리·스펙트로그램·소리와 영상 프레임 중 무엇을 줄 때 나은지 고른 뒤 새 클립에서 판정. 클립 길이만 알려 준 경우, 관련 없는 규칙을 더한 경우와도 비교 (프레임 추출은 `sb/frames.swift`, macOS 필요) |
+| `sb/huqin_grow.py` | 후친 연주 클립의 성장 실험: 공개된 주법 설명을 가진 에이전트가 전문가 라벨에서 더 배우는지, 처음 듣는 연주자 3명의 클립에서 비교. 생성 모델은 소리 대신 스펙트로그램을 보고 규칙을 쓴다 (진행 방식은 `beans_grow.py`와 공유) |
 | `sb/screen.py` | 비교에 쓸 후보 데이터(PubHealth, FaithBench, TTCW)에서 Playbook으로 오를 여지가 있는지 확인: 데이터마다 Playbook을 두 번 만들어 평균 |
 | `sb/projects.py` | 프로젝트별·누적 Playbook 비교의 준비: 규칙 수정을 하나씩 따로 받아들이기, LFQA·AnnoMI에서 Playbook으로 오를 여지가 있는지 확인 |
 | `tests/` | 위 코드의 단위 테스트(API 호출 없음) |
@@ -151,6 +152,8 @@ PYTHONPATH=. .venv/bin/python -m sb.staged <key>          # 순차 검증에 필
 ./run_debate_env.sh huqin run --cap 0.5                   # 주법 구분 사전 확인 (유료, beans grow 의 결과 필요)
 ./run_debate_env.sh huqin compare --cap 0.5               # 자주 헷갈린 두 주법을 나란히 들려주고 구분하는지 본다 (유료, 결과 해석용)
 ./run_debate_env.sh huqin report                          # 결과 (API 호출 없음)
+./run_debate_env.sh huqin grow --cap 1.5                  # 주법 성장 실험 (유료, 소리 700개를 먼저 받음, speech grow 의 결과 필요)
+./run_debate_env.sh huqin grow-report                     # 결과 (API 호출 없음)
 ./run_debate_env.sh similar report                        # 결과 (API 호출 없음)
 ./run_debate_env.sh cumulate own-report                   # 모든 규칙을 넣었을 때, 프로젝트별과 비교 (API 호출 없음)
 ./run_debate_env.sh screen run --cap 1.6                  # 후보 데이터 세 개의 상승 폭 확인 (유료, ext_data/raw/{pubhealth,faithbench,ttcw} 필요)

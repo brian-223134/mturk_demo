@@ -145,7 +145,7 @@ def apply(book, edits):
             out.remove(by.pop(old["rid"]))
         elif op == "revise" and old and do and (old["kind"] != "edge" or clean(e.get("when"))):
             old.update(when=clean(e.get("when")), do=do, why=clean(e.get("why")))
-        elif op == "add" and do and (e.get("kind") == "general" and len(set(e.get("photos") or e.get("words") or [])) >= 2 or e.get("kind") == "edge" and clean(e.get("when"))):
+        elif op == "add" and do and (e.get("kind") == "general" and len(set(e.get("photos") or e.get("words") or e.get("clips") or [])) >= 2 or e.get("kind") == "edge" and clean(e.get("when"))):
             new = {"rid": f"K{nxt}", "kind": e["kind"], "when": clean(e.get("when")), "do": do, "why": clean(e.get("why"))}
             by[new["rid"]] = new
             out.append(new)

@@ -347,7 +347,7 @@ def main():
     e.add_argument("step", choices=("run", "compare", "report"))
     e.add_argument("--cap", type=float, default=0.5)
     q = sub.add_parser("huqin")                       # sb/huqin.py: can the labelers name a playing technique, from which input
-    q.add_argument("step", choices=("run", "compare", "report"))
+    q.add_argument("step", choices=("run", "compare", "report", "grow", "grow-report"))
     q.add_argument("--cap", type=float, default=0.5)
     b = sub.add_parser("beans")                       # sb/beans.py: can the labelers read photos, and is there room for a Playbook
     b.add_argument("step", choices=("run", "report", "grow", "grow-report", "route", "route-report"))      # sb/beans.py, beans_grow.py, beans_route.py
@@ -362,7 +362,9 @@ def main():
         from . import endoscapes
         return endoscapes.report() if a.step == "report" else getattr(endoscapes, a.step)(a.cap)
     if a.cmd == "huqin":
-        from . import huqin
+        from . import huqin, huqin_grow
+        if a.step.startswith("grow"):
+            return huqin_grow.run(a.cap) if a.step == "grow" else huqin_grow.report()
         return huqin.report() if a.step == "report" else getattr(huqin, a.step)(a.cap)
     if a.cmd == "beans":
         from . import beans, beans_grow, beans_route
