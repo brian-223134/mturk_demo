@@ -60,5 +60,6 @@
 !/sb/beans_route.py
 !/sb/speech.py
 !/sb/speech_grow.py
+!/sb/endoscapes.py
 
 __pycache__/

@@ -343,6 +343,9 @@ def main():
     w = sub.add_parser("speech")                      # sb/speech.py: can the labelers hear a wrong sound
     w.add_argument("step", choices=("run", "recheck", "report", "grow", "grow-report"))
     w.add_argument("--cap", type=float, default=0.5)
+    e = sub.add_parser("endoscapes")                  # sb/endoscapes.py: can the labelers judge surgical frames
+    e.add_argument("step", choices=("run", "compare", "report"))
+    e.add_argument("--cap", type=float, default=0.5)
     b = sub.add_parser("beans")                       # sb/beans.py: can the labelers read photos, and is there room for a Playbook
     b.add_argument("step", choices=("run", "report", "grow", "grow-report", "route", "route-report"))      # sb/beans.py, beans_grow.py, beans_route.py
     b.add_argument("--cap", type=float, default=0.5)
@@ -352,6 +355,9 @@ def main():
         if a.step.startswith("grow"):
             return speech_grow.run(a.cap) if a.step == "grow" else speech_grow.report()
         return speech.report() if a.step == "report" else speech.run(a.cap, again=a.step == "recheck")
+    if a.cmd == "endoscapes":
+        from . import endoscapes
+        return endoscapes.report() if a.step == "report" else getattr(endoscapes, a.step)(a.cap)
     if a.cmd == "beans":
         from . import beans, beans_grow, beans_route
         return {"run": lambda: beans.run(a.cap), "report": beans.report, "grow": lambda: beans_grow.run(a.cap), "grow-report": beans_grow.report,

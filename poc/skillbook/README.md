@@ -57,6 +57,7 @@ routing: 등급·만장일치·logprob·검증 모델 동의로 규칙을 만들
 | `sb/beans_route.py` | Beans 사진에서 AI가 맡는 비율: miss 1% 미만을 지키며 전문가 없이 맡는 사진이 Playbook으로 늘어나는지, 관련 없는 규칙을 넣었을 때와도 비교 |
 | `sb/speech.py` | 첫 오디오 데이터: speechocean762에서 잘못 낸 소리를 듣고 찾는지, 공개된 연구 결과가 도움이 되는지, Playbook으로 오를 여지가 있는지 확인. 같은 단어를 맞게 읽은 녹음과 짝지어 묻는다 |
 | `sb/speech_grow.py` | 첫 오디오 데이터의 성장 실험: 잘못 낸 소리를 전문가의 표시로 배운 Playbook이 처음 듣는 화자에게도 통하는지, 관련 없는 규칙보다 나은지, edge case와 누적이 도움이 되는지 비교 (진행 방식은 `beans_grow.py`와 공유) |
+| `sb/endoscapes.py` | 수술 영상 프레임의 사전 확인: Endoscapes-CVS201에서 안전 기준의 충족 여부를 구분하는지, 공개된 체크리스트가 도움이 되는지, Playbook으로 오를 여지가 있는지, 관련 없는 규칙을 더해도 낮아지지 않는지 확인 |
 | `sb/screen.py` | 비교에 쓸 후보 데이터(PubHealth, FaithBench, TTCW)에서 Playbook으로 오를 여지가 있는지 확인: 데이터마다 Playbook을 두 번 만들어 평균 |
 | `sb/projects.py` | 프로젝트별·누적 Playbook 비교의 준비: 규칙 수정을 하나씩 따로 받아들이기, LFQA·AnnoMI에서 Playbook으로 오를 여지가 있는지 확인 |
 | `tests/` | 위 코드의 단위 테스트(API 호출 없음) |
@@ -142,6 +143,9 @@ PYTHONPATH=. .venv/bin/python -m sb.staged <key>          # 순차 검증에 필
 ./run_debate_env.sh speech report                         # 결과 (API 호출 없음)
 ./run_debate_env.sh speech grow --cap 1.5                 # 오디오 성장 실험 (유료, recheck 통과와 beans grow 의 결과 필요)
 ./run_debate_env.sh speech grow-report                    # 결과 (API 호출 없음)
+./run_debate_env.sh endoscapes run --cap 0.5              # 수술 프레임 사전 확인 (유료, ext_data/raw/endoscapes 에 라벨 표와 train 프레임 필요)
+./run_debate_env.sh endoscapes compare --cap 0.5          # 두 장면을 나란히 보여 주고 충족한 쪽을 고르게 한다 (유료, 탈락 원인 확인용)
+./run_debate_env.sh endoscapes report                     # 결과 (API 호출 없음)
 ./run_debate_env.sh similar report                        # 결과 (API 호출 없음)
 ./run_debate_env.sh cumulate own-report                   # 모든 규칙을 넣었을 때, 프로젝트별과 비교 (API 호출 없음)
 ./run_debate_env.sh screen run --cap 1.6                  # 후보 데이터 세 개의 상승 폭 확인 (유료, ext_data/raw/{pubhealth,faithbench,ttcw} 필요)
