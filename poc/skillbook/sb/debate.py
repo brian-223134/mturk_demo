@@ -353,7 +353,8 @@ def main():
     v.add_argument("step", choices=("run", "report"))
     v.add_argument("--cap", type=float, default=0.5)
     f = sub.add_parser("lineage")                     # sb/lineage.py: room for a Playbook on news releases, before the lineage comparison
-    f.add_argument("step", choices=("probe", "run", "report", "start-probe", "start", "start-report"))      # sb/lineage.py, lineage_start.py
+    f.add_argument("step", choices=("probe", "run", "report", "start-probe", "start", "start-report",
+                                     "speed-probe", "speed", "speed-report"))                      # sb/lineage.py, lineage_start.py, lineage_speed.py
     f.add_argument("--cap", type=float, default=1.0)
     b = sub.add_parser("beans")                       # sb/beans.py: can the labelers read photos, and is there room for a Playbook
     b.add_argument("step", choices=("run", "report", "grow", "grow-report", "route", "route-report"))      # sb/beans.py, beans_grow.py, beans_route.py
@@ -376,8 +377,8 @@ def main():
         from . import sapsucker
         return sapsucker.run(a.cap) if a.step == "run" else sapsucker.report()
     if a.cmd == "lineage":
-        from . import lineage, lineage_start
-        return (lineage_start if a.step.startswith("start") else lineage).main(a.step, a.cap)
+        from . import lineage, lineage_speed, lineage_start
+        return {"start": lineage_start, "speed": lineage_speed}.get(a.step.split("-")[0], lineage).main(a.step, a.cap)
     if a.cmd == "beans":
         from . import beans, beans_grow, beans_route
         return {"run": lambda: beans.run(a.cap), "report": beans.report, "grow": lambda: beans_grow.run(a.cap), "grow-report": beans_grow.report,

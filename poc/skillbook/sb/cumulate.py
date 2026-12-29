@@ -53,7 +53,7 @@ TAG = "projects/cumulate"
 ORDERS = [("healthfc", "faithbench", "ttcw"), ("faithbench", "ttcw", "healthfc"), ("ttcw", "healthfc", "faithbench")]
 REPEATS, ROUNDS, REVIEW, MEASURE = ("a", "b"), 3, 60, 250
 ABOUT = {"healthfc": "checking health claims against evidence", "faithbench": "checking summaries against a passage", "ttcw": "judging short stories",
-         "pubhealth": "rating health claims from a fact-checker's article", "stories": "reviewing health news stories"}
+         "pubhealth": "rating health claims from a fact-checker's article", "stories": "reviewing health news stories", "releases": "reviewing health news releases"}
 SHARED = ("\n\n(For you only: this skillbook is shared by several annotation projects. The parentheses before a rule name the projects it was learned "
           "in; do not write them yourself. Do not remove or narrow a rule of another project because it does not apply here. Revise it when one "
           "wording can serve both projects, and otherwise add rules for this project.)")
@@ -110,11 +110,12 @@ def load():
 
 ########## one project ##########
 
-def learn(name, project, start, chunks, measure, label, generate, draw):
-    """-> {"rules", "curve": labels of the measured items before any review and after each round, "log"}"""
+def learn(name, project, start, chunks, measure, label, generate, draw, shared=SHARED):
+    """`shared` tells the generator how to treat rules of other projects.
+    -> {"rules", "curve": labels of the measured items before any review and after each round, "log"}"""
     if any(name not in r["from"] for r in start):
         project = copy.copy(project)
-        project.note = project.note + SHARED
+        project.note = project.note + shared
     rules, seen, curve, log = start, [], [measure(start, "round0")], []
     for n, chunk in enumerate(chunks, 1):
         seen = seen + chunk

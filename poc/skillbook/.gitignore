@@ -66,6 +66,7 @@
 !/sb/sapsucker.py
 !/sb/lineage.py
 !/sb/lineage_start.py
+!/sb/lineage_speed.py
 !/sb/frames.swift
 
 __pycache__/
