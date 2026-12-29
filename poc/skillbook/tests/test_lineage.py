@@ -28,7 +28,7 @@ def _zip(folder, question=None):
 
 
 def test_the_labeler_reads_the_text_and_the_questions_only(tmp_path):
-    data, p = L.load(PARTS, _zip(tmp_path)), L.Releases()
+    data, p = L.load(PARTS, _zip(tmp_path)), L.Reviews()
     reqs = p.requests(data["a"], [{"rid": "R1", "text": "RULE"}])
     assert len(reqs) == 2 and "BODY0" in reqs[0][0] and "BODY1" not in reqs[0][0] and "RULE" in reqs[0][0]
     for part in PARTS:
@@ -39,7 +39,7 @@ def test_the_labeler_reads_the_text_and_the_questions_only(tmp_path):
 
 
 def test_not_applicable_is_left_out_and_the_answers_go_to_their_question(tmp_path):
-    data, p = L.load(PARTS, _zip(tmp_path)), L.Releases()
+    data, p = L.load(PARTS, _zip(tmp_path)), L.Reviews()
     first = [x for x in data["a"] if x["group"] == "news_reviews_0"]
     assert [(x["criterion"], x["gold"]) for x in first] == [("benefits", "Satisfactory"), ("harms", "Not Satisfactory"), ("evidence", "Not Satisfactory")]
     parse = p.requests(first, [])[0][2]
@@ -51,7 +51,7 @@ def test_not_applicable_is_left_out_and_the_answers_go_to_their_question(tmp_pat
 
 def test_the_generator_reads_the_reasons_without_the_names_and_each_text_once(tmp_path):
     x, y = L.load(PARTS, _zip(tmp_path))["a"][:2]
-    seen, p = {}, L.Releases()
+    seen, p = {}, L.Reviews()
     a, b = p.show(x, seen), p.show(y, seen)
     assert "BODY0" in a and "BODY0" not in b and "as shown before" in b and "WHYSECRET" in a and CRIT(x) in a and CRIT(y) in b
     assert "Mayer" not in a and "Stone fruit is fine" in a and not any(s in a for s in ("RATINGSECRET", "TITLESECRET", "SUMMARYSECRET"))
@@ -79,7 +79,7 @@ def test_a_release_serves_one_purpose_and_the_list_is_the_fixed_one(tmp_path):
 @pytest.mark.skipif(not (L.SPLIT.exists() and L.ZIP.exists()), reason="local data")
 def test_the_real_items():
     parts = L.split()
-    data, p = L.load(parts), L.Releases()
+    data, p = L.load(parts), L.Reviews()
     groups = {k: {x["group"] for x in v} for k, v in data.items()}
     assert [len(groups[k]) for k in ("a", "b", "test")] == [20, 20, 80] and not (groups["a"] | groups["b"]) & groups["test"] and not groups["a"] & groups["b"]
     for items in data.values():

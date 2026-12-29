@@ -48,6 +48,7 @@ routing: 등급·만장일치·logprob·검증 모델 동의로 규칙을 만들
 | `sb/cumulate.py` | 프로젝트별 Playbook과 누적 Playbook 비교: 세 프로젝트를 순서를 바꿔 가며 세 라운드씩 배우고 출발점·속도·도착점·유지를 잼 |
 | `sb/similar.py` | 비슷한 프로젝트가 이어질 때 누적이 도움이 되는지: 건강 주장을 판정하는 HealthFC와 PubHealth를 두 방향으로 이어 `sb/cumulate.py`와 같은 절차로 비교 |
 | `sb/lineage.py` | 전문가와 판정 기준이 이어지는 프로젝트(FakeHealth의 건강 뉴스 → 보도자료)를 비교하기 전의 사전 확인: 보도자료 20건으로 만든 Playbook이 처음 보는 80건에서 점수를 올릴 여지가 있는지, 관련 없는 규칙을 넣었을 때와 함께 확인. 전문가의 라벨·이유·이름·점수는 라벨링 입력에 넣지 않는다 |
+| `sb/lineage_start.py` | lineage 비교의 1단계(출발점): 보도자료의 새 라벨이 없을 때, 앞 프로젝트에서 이어받은 Playbook이 보도자료 250건의 점수를 올리는지 비교. 앞 프로젝트는 같은 전문가의 뉴스(같은 기준, 다른 기준), HealthFC, TTCW |
 | `sb/principles.py` | 규칙을 라벨 이름이 없는 공통 원칙으로 바꿔 다음 프로젝트에 넘겼을 때 출발점이 오르는지: HealthFC와 PubHealth의 Playbook을 서로 상대 데이터의 학습용 항목에서 비교 |
 | `sb/inherit.py` | 다른 task의 Playbook을 이어받으면 시작할 때 필요한 전문가 라벨이 줄어드는지: 데이터셋 A의 세 task에서 miss 1%를 지키는 데 필요한 전문가 라벨의 비율을 비교 |
 | `sb/medcalc.py` | 정답이 수치인 전문가 과제에서 지식이 쌓이는지: MedCalc-Bench Verified에서 Playbook 없음, 계산기 설명서, 일반 규칙만, 일반 원칙 + 계산기 지식 + edge case를 비교 |
@@ -129,6 +130,9 @@ PYTHONPATH=. .venv/bin/python -m sb.staged <key>          # 순차 검증에 필
 ./run_debate_env.sh lineage probe --cap 1                 # 보도자료 5건으로 답 형식과 단가 확인 (유료, ext_data/raw/fakehealth 와 고정한 항목 목록 필요)
 ./run_debate_env.sh lineage run --cap 1                   # lineage 비교의 사전 확인 (유료, cumulate 결과 필요, 상한은 probe와 합산)
 ./run_debate_env.sh lineage report                        # 결과 (API 호출 없음)
+./run_debate_env.sh lineage start-probe --cap 8           # 뉴스 10건으로 답 형식과 단가 확인 (유료)
+./run_debate_env.sh lineage start --cap 8                 # lineage 비교의 1단계 (유료, cumulate 결과 필요, 상한은 start-probe와 합산)
+./run_debate_env.sh lineage start-report                  # 결과 (API 호출 없음)
 ./run_debate_env.sh principles run --cap 1.0              # 규칙을 공통 원칙으로 바꿔 상대 프로젝트의 출발점 비교 (유료, similar 결과 필요)
 ./run_debate_env.sh principles report                     # 결과 (API 호출 없음)
 ./run_debate_env.sh inherit run --cap 5                   # 세 task의 출발점: Playbook 없음 대 다른 두 task의 Playbook (유료)

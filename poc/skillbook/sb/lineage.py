@@ -72,16 +72,16 @@ def nameless(text, reviewers):
     return text
 
 
-def load(parts, path=ZIP):
-    """parts: {name: ids} -> {name: items}, one item per release and applicable criterion. Texts of other releases are not opened."""
+def load(parts, path=ZIP, kind="HealthRelease", criteria=CRITERIA):
+    """parts: {name: ids} -> {name: items}, one item per text and applicable criterion. Texts of other releases or stories are not opened."""
     want, out = {i for p in parts.values() for i in p}, {}
     with zipfile.ZipFile(path) as z:
-        reviews = {x["news_id"]: x for x in json.loads(z.read("FakeHealth/dataset/reviews/HealthRelease.json")) if x["news_id"] in want}
-        texts = {i: json.loads(z.read(f"FakeHealth/dataset/content/HealthRelease/{i}.json"))["text"].strip() for i in sorted(want)}
+        reviews = {x["news_id"]: x for x in json.loads(z.read(f"FakeHealth/dataset/reviews/{kind}.json")) if x["news_id"] in want}
+        texts = {i: json.loads(z.read(f"FakeHealth/dataset/content/{kind}/{i}.json"))["text"].strip() for i in sorted(want)}
     for part, ids in parts.items():
         out[part] = []
         for i in ids:
-            for name, (at, question) in CRITERIA.items():
+            for name, (at, question) in criteria.items():
                 c = reviews[i]["criteria"][at]
                 if c["question"].strip() != question:
                     raise ValueError(f"{i}: another question at place {at}")
@@ -91,15 +91,18 @@ def load(parts, path=ZIP):
     return out
 
 
-class Releases(Project):
-    name, note, balanced = "release", screen.NOTE, True
-    instr = ("You are given a news release about a health treatment, test, product or procedure, and four questions. For each question decide, as an "
-             "expert reviewer of health news would, whether the news release is Satisfactory (it does what the question asks) or Not Satisfactory "
-             "(it does not).\n" + "\n".join(f"- {name}: {question}" for name, (_, question) in CRITERIA.items()))
+class Reviews(Project):
+    note, balanced = screen.NOTE, True
+
+    def __init__(self, name="release", noun="news release", criteria=CRITERIA):
+        self.name, self.noun, self.criteria = name, noun, criteria
+        self.instr = (f"You are given a {noun} about a health treatment, test, product or procedure, and four questions. For each question decide, as an "
+                      f"expert reviewer of health news would, whether the {noun} is Satisfactory (it does what the question asks) or Not Satisfactory "
+                      "(it does not).\n" + "\n".join(f"- {name}: {question}" for name, (_, question) in criteria.items()))
 
     def prompt(self, text, rules):
-        schema = {name: {"reason": "one short sentence", "label": "|".join(LABELS)} for name in CRITERIA}
-        return f"# Task instructions\n{self.instr}\n\n{screen._guide(rules)}# News release\n{text}\n\n# Required output (JSON)\n{json.dumps(schema)}"
+        schema = {name: {"reason": "one short sentence", "label": "|".join(LABELS)} for name in self.criteria}
+        return f"# Task instructions\n{self.instr}\n\n{screen._guide(rules)}# {self.noun.capitalize()}\n{text}\n\n# Required output (JSON)\n{json.dumps(schema)}"
 
     def requests(self, items, rules):
         by = {}
@@ -115,11 +118,11 @@ class Releases(Project):
         return [(self.prompt(items[ids[0]]["text"], rules), ids, lambda raw, ids=ids: parse(raw, ids)) for ids in by.values()]
 
     def show(self, x, seen):
-        """For the generator: the text of a release once, then the experts' reason for each criterion."""
+        """For the generator: the text once, then the experts' reason for each criterion."""
         new = x["group"] not in seen
-        name = seen.setdefault(x["group"], f"news release {len(seen) + 1}")
+        name = seen.setdefault(x["group"], f"{self.noun} {len(seen) + 1}")
         return ((f"{name}\n{x['text']}" if new else f"{name} (text as shown before)")
-                + f"\n\nquestion to label: {x['criterion']}: {CRITERIA[x['criterion']][1]}\nthe experts' own words: {x['why'] or '(none)'}")
+                + f"\n\nquestion to label: {x['criterion']}: {self.criteria[x['criterion']][1]}\nthe experts' own words: {x['why'] or '(none)'}")
 
 
 def unrelated(build):
@@ -139,7 +142,7 @@ def _calls(cap_usd):
 
 def probe(cap_usd):
     """The first requests of build a, one after the other: what an answer looks like and costs."""
-    calls, project, log = _calls(cap_usd), Releases(), []
+    calls, project, log = _calls(cap_usd), Reviews(), []
     items = load({"a": split()["a"][:PROBE]})["a"]
     ask, none = debate.caller(calls.cap, f"{TAG}/{project.name}/a/none", log), 0
     for n, (prompt, _, parse) in enumerate(project.requests(items, [])):
@@ -154,7 +157,7 @@ def probe(cap_usd):
 
 def run(cap_usd):
     OUT.mkdir(parents=True, exist_ok=True)
-    calls, project, data = _calls(cap_usd), Releases(), load(split())
+    calls, project, data = _calls(cap_usd), Reviews(), load(split())
     test, ids = data["test"], [x["id"] for x in data["test"]]
     result = {"balanced": True, "items": [{k: x[k] for k in ("id", "group", "gold", "criterion")} for x in test], "none": None, "builds": [], "unrelated": []}
 

@@ -65,6 +65,7 @@
 !/sb/huqin_grow.py
 !/sb/sapsucker.py
 !/sb/lineage.py
+!/sb/lineage_start.py
 !/sb/frames.swift
 
 __pycache__/
